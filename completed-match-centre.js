@@ -3,6 +3,8 @@
 // while preserving the global live Match Centre when called without a fixture id.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { renderPredictionOutcomes } from './prediction-outcomes.js';
+
 
 const cmcSb = createClient(
   'https://jzrbaeyvwagrwukntjbk.supabase.co',
@@ -215,7 +217,7 @@ function cmcRender(row){
     <div class="cmcCard">
       <div class="cmcSection"><h3>League picks</h3><span>${people.length} predictions</span></div>
       <div class="cmcPeople">
-        ${people.map(p=>`
+        ${renderPredictionOutcomes(people,p=>`
           <div class="cmcPerson">
             <div class="cmcName">${cmcEsc(p.badge||'⚽')} ${cmcEsc(p.team_name||p.display_name||'Player')}
               <small>${cmcEsc(p.display_name||'')}</small>
@@ -223,7 +225,7 @@ function cmcRender(row){
             <div class="cmcPick">${cmcEsc(p.home_score)}–${cmcEsc(p.away_score)}</div>
             ${cmcPill(p.calcPoints)}
           </div>
-        `).join('')}
+        `)}
       </div>
     </div>
   `;
