@@ -2,6 +2,8 @@
 // Replaces Results -> Match Centre full-screen jump with an inline finished-match drawer.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { renderPredictionOutcomes } from './prediction-outcomes.js';
+
 
 const rsiSb=createClient(
   'https://jzrbaeyvwagrwukntjbk.supabase.co',
@@ -136,7 +138,7 @@ function rsiMarkup(d){
       <span>${picks.length} prediction${picks.length===1?'':'s'}</span>
     </div>
     <div class="rsiList">
-      ${picks.map(p=>`
+      ${renderPredictionOutcomes(picks,p=>`
         <div class="rsiRow ${String(p.user_id||'')===String(rsiUserId)?'me':''}">
           <div class="rsiName">
             ${rsiEsc(p.badge||'⚽')} ${rsiEsc(p.team_name||p.display_name||'Player')}
@@ -145,7 +147,7 @@ function rsiMarkup(d){
           <div class="rsiPick">${rsiEsc(p.home_score)}–${rsiEsc(p.away_score)}</div>
           ${rsiPts(p)}
         </div>
-      `).join('')}
+      `)}
     </div>
     <div class="rsiFoot">Final points for this match</div>
   `;
