@@ -3,6 +3,8 @@
 // V3.2 uses a lightweight active-match RPC and parallel enhancement calls.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { renderPredictionOutcomes } from './prediction-outcomes.js';
+
 
 const mc3Sb=createClient(
   'https://jzrbaeyvwagrwukntjbk.supabase.co',
@@ -580,7 +582,7 @@ function mc3Game(row){
       <details class="mc3Details">
         <summary>${row.phase==='locked'?'All locked predictions':'League detail'} · ${people.length} pick${people.length===1?'':'s'}</summary>
         <div class="mc3People">
-          ${people.length?people.map(p=>`
+          ${people.length?renderPredictionOutcomes(people,p=>`
             <div class="mc3Person">
               <div class="mc3PersonName">${mc3Esc(p.badge||'⚽')} ${mc3Esc(p.team_name||p.display_name||'Player')}
                 <small>${p.entrant_type==='ai'?'AI · ':''}${mc3Esc(p.display_name||p.manager_name||'')}</small>
@@ -589,7 +591,7 @@ function mc3Game(row){
               ${row.phase==='locked'
                 ?'<span class="mc3Pts none">Locked</span>'
                 :mc3PointsPill(row.phase==='final'&&p.points!=null?Number(p.points):p.nowPoints,row.phase)}
-            </div>`).join('')
+            </div>`)
             :'<div class="mc3Person"><div class="mc3PersonName">No predictions recorded</div></div>'}
         </div>
       </details>
