@@ -141,6 +141,8 @@ function mc3Css(){
     .mc3Pts.one{background:#fff3c9;color:#7b5a00}
     .mc3Pts.zero{background:#fde9ec;color:#b52c3c}
     .mc3Pts.none{background:#ecebf1;color:#716f82}
+    .mc3PointsStatus{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0;max-width:136px}
+    .mc3ExactImpossible{font-size:8.5px;font-weight:900;color:#9b2435;text-align:right;line-height:1.25}
 
     .mc3Breakdown,.mc3Mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
     .mc3Break,.mc3MiniStat{border-radius:11px;padding:9px 5px;text-align:center;background:#f7f6fb}
@@ -418,11 +420,19 @@ function mc3Status(row){
   if(row.phase==='confirming')return {label:'🏁 FT · Confirming',cls:'confirming'};
   return {label:'✓ Final',cls:'final'};
 }
-function mc3PointsPill(pts,phase){
+function mc3ExactImpossible(p,row){
+  if(!p||!row||row.phase==='locked'||row.phase==='final'||!mc3HasScore(row)||p.home_score==null||p.away_score==null)return false;
+  const [ph,pa,h,a]=[p.home_score,p.away_score,row.home_score,row.away_score].map(Number);
+  return [ph,pa,h,a].every(Number.isFinite)&&(h>ph||a>pa);
+}
+function mc3PointsPill(pts,row,p){
   if(pts==null)return '<span class="mc3Pts none">No pick</span>';
   const cls=pts===3?'exact':pts===1?'one':'zero';
-  if(phase==='final')return `<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'}</span>`;
-  return `<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'} if it ends now</span>`;
+  if(row.phase==='final')return `<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'}</span>`;
+  const pill=`<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'} if it ends now</span>`;
+  return mc3ExactImpossible(p,row)
+    ?`<div class="mc3PointsStatus">${pill}<span class="mc3ExactImpossible">3 points no longer possible</span></div>`
+    :pill;
 }
 function mc3Breakdown(row){
   const ps=mc3Preds(row);
@@ -561,7 +571,7 @@ function mc3Game(row){
         ?`<button type="button" data-plp-owner-live-open="${mc3Esc(h.fixture_id)}" class="mc3Refresh" style="display:block;margin:2px 0 9px;background:#4b269d;color:#fff">✏️ Update this score</button>`:''}
       <div class="mc3Mine">
         <div class="mc3MineText"><b>Your prediction</b>${myPick?mc3Esc(myPick):'No prediction recorded for this match'}${row.phase==='locked'?'<br><span style="font-size:8px;color:#817d8d">Locked and now visible to the league</span>':''}</div>
-        ${row.phase==='locked'?'<span class="mc3Pts none">Locked</span>':mc3PointsPill(myPts,row.phase)}
+        ${row.phase==='locked'?'<span class="mc3Pts none">Locked</span>':mc3PointsPill(myPts,row,mine)}
       </div>
 
       ${row.phase==='locked'
@@ -590,7 +600,7 @@ function mc3Game(row){
               <div class="mc3Pick">${mc3Esc(p.home_score)}–${mc3Esc(p.away_score)}</div>
               ${row.phase==='locked'
                 ?'<span class="mc3Pts none">Locked</span>'
-                :mc3PointsPill(row.phase==='final'&&p.points!=null?Number(p.points):p.nowPoints,row.phase)}
+                :mc3PointsPill(row.phase==='final'&&p.points!=null?Number(p.points):p.nowPoints,row,p)}
             </div>`)
             :'<div class="mc3Person"><div class="mc3PersonName">No predictions recorded</div></div>'}
         </div>
