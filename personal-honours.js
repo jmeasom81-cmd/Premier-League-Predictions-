@@ -1,6 +1,6 @@
 // Personalised Home and Honours V1. Data is read-only; trophies are awarded server-side.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const sb=window.plpSupabase||createClient('https://jzrbaeyvwagrwukntjbk.supabase.co','sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+import { plpSupabase as sb } from './plp-client.js?v=1';
+
 const defs=[
  ['matchweek_champion','Matchweek Champion','🏆','gold','Most matchweek points'],
  ['exact_master','Exact Master','🎯','ruby','Most exact scores in one week'],

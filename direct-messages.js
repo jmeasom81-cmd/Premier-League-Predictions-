@@ -1,6 +1,6 @@
 // Private owner <-> player direct inbox. Messages are private server-side, not league chat.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const dmSb=createClient('https://jzrbaeyvwagrwukntjbk.supabase.co','sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+import { plpSupabase as dmSb } from './plp-client.js?v=1';
+
 let dmCtx=null,dmUserId=null,dmInbox=null,dmUpdatedAt=0,dmLoading=false,dmOverlay=null,dmPeer=null,dmThread=null,dmThreadVersion='',dmSending=false,dmTimer=null,dmSearchText='';
 const dmEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dmArr=a=>Array.isArray(a)?a:[];

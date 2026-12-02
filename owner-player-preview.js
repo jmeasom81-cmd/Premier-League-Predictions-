@@ -1,11 +1,8 @@
 // Read-only owner preview of another member's personalised Home.
 // Never impersonates the member or writes to their predictions/messages.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as phSb } from './plp-client.js?v=1';
 
-const phSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 let phCtx=null,phCheckedAt=0,phOverlay=null,phMembers=[],phBusy=false,phOldOverflow='';
 const phEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const phNum=v=>Number(v||0);

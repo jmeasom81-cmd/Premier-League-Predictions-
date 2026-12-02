@@ -1,10 +1,7 @@
 // DAILY WHATSAPP RECAP V1 - owner-only single-day performance broadcast
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as drSb } from './plp-client.js?v=1';
 
-const drSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const DR_APP='https://jmeasom81-cmd.github.io/Premier-League-Predictions-/';
 let drOwner=false,drLeagueId=null,drLeagueName='',drData=null,drStyle='friendly',drInjectTimer=null,drInitBusy=false;

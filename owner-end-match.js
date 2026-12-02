@@ -1,11 +1,8 @@
 // Owner-only End Match control, mounted inside the existing Live Score Control.
 // Uses the official result path; never runs without explicit final-whistle confirmation.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as emSb } from './plp-client.js?v=1';
 
-const emSb=createClient(
- 'https://jzrbaeyvwagrwukntjbk.supabase.co',
- 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 const emEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const emEligible=()=>window.getPLPManualLiveContext?.()?.manual?.eligible||[];
 const emIsOwner=()=>window.getPLPManualLiveContext?.()?.manual?.is_owner===true;

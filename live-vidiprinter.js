@@ -1,12 +1,9 @@
 // LIVE VIDIPRINTER V1.4
 // Persistent Match Centre story feed: goals, VAR reversals, score corrections and full time.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as lvSb } from './plp-client.js?v=1';
 
-const lvSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let lvLeagueId=null;
 let lvEvents=[];

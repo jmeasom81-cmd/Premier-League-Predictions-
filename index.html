@@ -27,16 +27,24 @@
 <body>
 <div class="app">
 <header id="hdr" style="display:none"><div class="head"><div><div class="eyebrow">2026/27</div><h1>Premier League<br>Predictions</h1><div class="sub">3 exact · 1 correct outcome · just for fun</div></div><div class="identity"><small>Signed in as</small><b id="who"></b></div></div></header>
-<main id="main"><div class="loading">Loading…</div></main>
+<main id="main"><div class="loading" id="plp-startup-loading" role="status">Loading…</div></main>
 <nav id="nav" class="nav" style="display:none">
 <button data-v="home" class="active"><i>⌂</i>Home</button><button data-v="predict"><i>✍️</i>Predict</button><button data-v="table"><i>🏆</i>Table</button><button data-v="stats"><i>📊</i>Stats</button><button data-v="ai"><i>🤖</i>AI</button><button data-v="chat"><i>💬</i>Chat</button><button data-v="more"><i>☰</i>More</button>
 </nav>
 </div>
+<script>
+(function(){
+  window.plpShowStartupError=function(){
+    const main=document.getElementById('main');
+    if(!main||!main.querySelector('#plp-startup-loading'))return;
+    main.innerHTML='<div class="card" role="alert"><h2>Taking longer than expected</h2><p class="notice">We couldn’t finish loading the league. Check your connection and try again. Your saved predictions are not affected.</p><button class="btn" id="plp-startup-retry">Retry loading</button></div>';
+    document.getElementById('plp-startup-retry').onclick=function(){location.reload()};
+  };
+  setTimeout(window.plpShowStartupError,15000);
+})();
+</script>
 <script type="module">
-import{createClient}from'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const SUPABASE_URL='https://jzrbaeyvwagrwukntjbk.supabase.co';
-const SUPABASE_KEY='sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8';
-const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+import { plpSupabase as sb } from './plp-client.js?v=1';
 const PLAYER_APP_URL='https://jmeasom81-cmd.github.io/Premier-League-Predictions-/';
 let authEmailCooldownUntil=0;
 let authRequestInFlight=false;
@@ -65,7 +73,7 @@ function setView(v){view=v;document.querySelectorAll('.nav button').forEach(b=>b
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v===view)return;if(b.dataset.v==='predict')selectedPredictionMatchweek=null;setView(b.dataset.v)});
 
 async function init(){
- const{data:{session:s}}=await sb.auth.getSession();session=s;
+ const{data:{session:s},error}=await sb.auth.getSession();if(error)throw error;session=s;
  sb.auth.onAuthStateChange((ev,s2)=>{
   const previousUser=session?.user?.id||null;
   session=s2;
@@ -76,17 +84,26 @@ async function init(){
     setTimeout(route,0);
   }
 });
- route();
+ await route();
 }
-async function route(){
+let routeTask=null,routeKey=null;
+function route(){
+ const key=(session?.user?.id||'signed-out')+':'+recoveryMode;
+ if(routeTask&&routeKey===key)return routeTask;
+ if(routeTask)return routeTask.then(()=>route());
+ routeKey=key;
+ routeTask=runRoute().catch(error=>{console.error('League startup:',error);if(document.getElementById('msg'))msg('Unable to load the league. Please try signing in again.',false);else window.plpShowStartupError?.();}).finally(()=>{routeTask=null;routeKey=null});
+ return routeTask;
+}
+async function runRoute(){
  if(recoveryMode&&session)return showRecovery();
- if(!session)return auth();
+ if(!session){membership=null;league=null;return auth();}
  const uid=session.user.id,{data:mm,error}=await sb.from('league_members').select('*').eq('user_id',uid);
- if(error){main.innerHTML=`<div class="error">${esc(error.message)}</div>`;return}
+ if(error)throw error;
  membership=(mm||[]).find(x=>x.status==='active')||null;
  if(!membership)return onboard();
  localStorage.removeItem(PENDING);
- await load();hdr.style.display='block';nav.style.display='grid';document.getElementById('who').textContent=`${badge(uid)} ${prof(uid).display_name||session.user.email}`;
+ await load(true);if(session?.user?.id!==uid)return;hdr.style.display='block';nav.style.display='grid';document.getElementById('who').textContent=`${badge(uid)} ${prof(uid).display_name||session.user.email}`;
  if(deepOpen&&['home','predict','table','stats','ai','chat','more'].includes(deepOpen)){view=deepOpen;deepOpen=null}
  setView(view);
 }
@@ -114,7 +131,7 @@ async function onboard(){hdr.style.display='none';nav.style.display='none';const
  main.innerHTML=`<div class="auth"><div class="card"><h2>Join ${esc(info.league_name)}</h2><div class="field"><label>Your name</label><input id="n"></div><div class="field"><label>Team name</label><input id="t"></div><div class="field"><label>Badge</label><select id="b">${['⚽','🦁','🔥','⚡','👑','🐺','🦅','🎯','🏆'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>Favourite club (optional)</label><input id="c"></div><button class="btn good" id="join" style="width:100%">Join league</button><p class="notice">Joining closes ${fmt(info.join_deadline)}.</p></div></div>`;
  document.getElementById('join').onclick=async()=>{const{error}=await sb.rpc('accept_league_invite',{p_code:code,p_display_name:document.getElementById('n').value.trim(),p_team_name:document.getElementById('t').value.trim(),p_badge:document.getElementById('b').value,p_favourite_club:document.getElementById('c').value.trim()||null});if(error)return alert(error.message);localStorage.removeItem(PENDING);route()};
 }
-async function load(){
+async function load(strict=false){
  const lid=membership.league_id;
  const [L,F,M,S,SS,I,N,C]=await Promise.all([
   sb.from('leagues').select('*').eq('id',lid).single(),
@@ -126,6 +143,7 @@ async function load(){
   sb.from('notices').select('*').eq('league_id',lid).order('pinned',{ascending:false}).order('priority',{ascending:false}),
   sb.from('chat_messages').select('*').eq('league_id',lid).order('created_at',{ascending:true}).limit(100)
  ]);
+ if(strict){if(L.error||!L.data)throw L.error||new Error('League unavailable');if(F.error)throw F.error;if(M.error)throw M.error;if(S.error)throw S.error;}
  league=L.data;fixtures=F.data||[];members=(M.data||[]).filter(x=>x.status==='active');standings=S.data||[];submission=SS.data||[];invites=I.data||[];notices=(N.data||[]).filter(n=>(!n.active_from||new Date(n.active_from)<=new Date())&&(!n.active_until||new Date(n.active_until)>new Date()));chat=C.data||[];
  const ids=members.map(x=>x.user_id);if(ids.length){const{data}=await sb.from('profiles').select('*').in('user_id',ids);profiles=Object.fromEntries((data||[]).map(x=>[x.user_id,x]))}
  if(isVerifier()){const{data}=await sb.rpc('get_results_verification_queue',{p_league_id:lid});verificationQueue=data||[]}else verificationQueue=[];
@@ -183,43 +201,43 @@ setInterval(async()=>{
   await load();
   if(view===requestedView)render();
 },60000);
-init();
+init().catch(error=>{console.error('League startup:',error);window.plpShowStartupError?.();});
 </script>
-<script type="module" src="./visitor-access.js"></script>
-<script type="module" src="./home-focus.js?v=6"></script>
-<script type="module" src="./owner-player-preview.js?v=2"></script>
-<script type="module" src="./league-feed-v3.js?v=5"></script>
-<script type="module" src="./season-forecast-v13.js"></script>
-<script type="module" src="./personal-prediction-countdown-v2.js"></script>
-<script type="module" src="./prediction-coach.js?v=3"></script>
-<script type="module" src="./club-background.js"></script>
-<script type="module" src="./tab-backgrounds.js"></script>
-<script type="module" src="./outstanding-predictions-admin.js?v=2"></script>
-<script type="module" src="./late-entry-rescue.js?v=1"></script>
-<script type="module" src="./direct-messages.js?v=2"></script>
+<script type="module" src="./visitor-access.js?boot=20261202"></script>
+<script type="module" src="./home-focus.js?v=6&boot=20261202"></script>
+<script type="module" src="./owner-player-preview.js?v=2&boot=20261202"></script>
+<script type="module" src="./league-feed-v3.js?v=5&boot=20261202"></script>
+<script type="module" src="./season-forecast-v13.js?boot=20261202"></script>
+<script type="module" src="./personal-prediction-countdown-v2.js?boot=20261202"></script>
+<script type="module" src="./prediction-coach.js?v=3&boot=20261202"></script>
+<script type="module" src="./club-background.js?boot=20261202"></script>
+<script type="module" src="./tab-backgrounds.js?boot=20261202"></script>
+<script type="module" src="./outstanding-predictions-admin.js?v=2&boot=20261202"></script>
+<script type="module" src="./late-entry-rescue.js?v=1&boot=20261202"></script>
+<script type="module" src="./direct-messages.js?v=2&boot=20261202"></script>
 <script type="module" src="./football-background-refresh.js"></script>
-<script type="module" src="./live-updates-scroll.js"></script>
-<script type="module" src="./results-hub.js?v=2"></script>
-<script type="module" src="./results-smooth-detail.js?v=2"></script>
+<script type="module" src="./live-updates-scroll.js?boot=20261202"></script>
+<script type="module" src="./results-hub.js?v=2&boot=20261202"></script>
+<script type="module" src="./results-smooth-detail.js?v=2&boot=20261202"></script>
 <script type="module" src="./results-collapse.js"></script>
-<script type="module" src="./league-journey-stats.js"></script>
-<script type="module" src="./stats-evidence.js"></script>
-<script type="module" src="./stats-clarity.js"></script>
-<script type="module" src="./stats-drama.js"></script>
-<script type="module" src="./stats-focus.js?v=11"></script>
-<script type="module" src="./nil-nil-stats.js?v=1"></script>
-<script type="module" src="./team-player-stats.js?v=4"></script>
-<script type="module" src="./stats-rich-league.js"></script>
-<script type="module" src="./league-rankings.js"></script>
-<script type="module" src="./daily-whatsapp-recap.js?v=8"></script>
-<script type="module" src="./matchday-centre.js?v=8"></script>
-<script type="module" src="./personal-honours.js?v=6"></script>
-<script type="module" src="./owner-live-score-control.js?v=1"></script>
-<script type="module" src="./owner-end-match.js?v=1"></script>
-<script type="module" src="./live-score-photos.js?v=2"></script>
-<script type="module" src="./live-vidiprinter.js?v=4"></script>
-<script type="module" src="./completed-match-centre.js?v=2"></script>
-<script type="module" src="./owner-message-generator-v2.js?v=8"></script>
+<script type="module" src="./league-journey-stats.js?boot=20261202"></script>
+<script type="module" src="./stats-evidence.js?boot=20261202"></script>
+<script type="module" src="./stats-clarity.js?boot=20261202"></script>
+<script type="module" src="./stats-drama.js?boot=20261202"></script>
+<script type="module" src="./stats-focus.js?v=11&boot=20261202"></script>
+<script type="module" src="./nil-nil-stats.js?v=1&boot=20261202"></script>
+<script type="module" src="./team-player-stats.js?v=4&boot=20261202"></script>
+<script type="module" src="./stats-rich-league.js?boot=20261202"></script>
+<script type="module" src="./league-rankings.js?boot=20261202"></script>
+<script type="module" src="./daily-whatsapp-recap.js?v=8&boot=20261202"></script>
+<script type="module" src="./matchday-centre.js?v=8&boot=20261202"></script>
+<script type="module" src="./personal-honours.js?v=6&boot=20261202"></script>
+<script type="module" src="./owner-live-score-control.js?v=1&boot=20261202"></script>
+<script type="module" src="./owner-end-match.js?v=1&boot=20261202"></script>
+<script type="module" src="./live-score-photos.js?v=2&boot=20261202"></script>
+<script type="module" src="./live-vidiprinter.js?v=4&boot=20261202"></script>
+<script type="module" src="./completed-match-centre.js?v=2&boot=20261202"></script>
+<script type="module" src="./owner-message-generator-v2.js?v=8&boot=20261202"></script>
 <script type="module" src="./ui-cleanup.js?v=4"></script>
 </body>
 </html>

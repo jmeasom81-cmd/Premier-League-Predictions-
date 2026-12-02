@@ -1,10 +1,7 @@
 // STATS EVIDENCE V1 - explain every player stat + form/streak fixture evidence
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sevSb } from './plp-client.js?v=1';
 
-const sevSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const SEV_STYLE='sev-v1-style';
 let sevCtx=null;

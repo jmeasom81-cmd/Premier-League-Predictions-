@@ -2,14 +2,11 @@
 // Makes Results -> Match Centre open the specific completed fixture,
 // while preserving the global live Match Centre when called without a fixture id.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as cmcSb } from './plp-client.js?v=1';
 import { renderPredictionOutcomes } from './prediction-outcomes.js';
 
 
-const cmcSb = createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const cmcLiveOpen = window.openPLPMatchCentre;
 

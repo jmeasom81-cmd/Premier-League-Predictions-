@@ -2,12 +2,9 @@
 // Final Premier League table forecast: just for fun.
 // Editable until Fri 16 Oct 2026, 22:00 UK. Weekly score never accumulates.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sb } from './plp-client.js?v=1';
 
-const sb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let ctx=null,data=null,loadedAt=0,loading=null,order=[],dirty=false,previousActive=null,timer=null;
 

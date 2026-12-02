@@ -2,14 +2,11 @@
 // History is the reliable base. Live feed + projected table are optional enhancements.
 // V3.2 uses a lightweight active-match RPC and parallel enhancement calls.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as mc3Sb } from './plp-client.js?v=1';
 import { renderPredictionOutcomes } from './prediction-outcomes.js';
 
 
-const mc3Sb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const MC3_UK='Europe/London';
 const MC3_TTL=12000;

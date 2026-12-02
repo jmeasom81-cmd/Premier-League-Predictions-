@@ -2,12 +2,9 @@
 // Personal football dashboard for Home.
 // Replaces the old Home prediction-heavy layout while leaving Predict, Table, Stats and Live Centre untouched.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as hfSb } from './plp-client.js?v=1';
 
-const hfSb = createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let hfCtx = null;
 let hfData = null;

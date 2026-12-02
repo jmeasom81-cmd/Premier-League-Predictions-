@@ -1,11 +1,8 @@
 // PREMIER LEAGUE CLUB STATS — all clubs, all players, scored-result-only rankings.
 // Rendered inside the Stats -> PL Clubs view.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as tpSb } from './plp-client.js?v=1';
 
-const tpSb=createClient(
- 'https://jzrbaeyvwagrwukntjbk.supabase.co',
- 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 let tpLeague=null,tpUser=null,tpData=null,tpFetched=0,tpInflight=null;
 let tpChosen='Arsenal',tpPlayerId=null,tpMode='points',tpFilter='',tpAllOpen=false,tpTableSort='total';
 const tpEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

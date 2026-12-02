@@ -1,10 +1,7 @@
 // Owner-only live score editing panel for Match Centre.
 // The database enforces ownership and allows edits only during a match.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const ownerScoreSb=createClient(
- 'https://jzrbaeyvwagrwukntjbk.supabase.co',
- 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+import { plpSupabase as ownerScoreSb } from './plp-client.js?v=1';
+
 let ownerScoreBusy=false;
 const osEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const osGet=()=>typeof window.getPLPManualLiveContext==='function'

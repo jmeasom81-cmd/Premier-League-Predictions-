@@ -1,8 +1,8 @@
 // Admin-only Outstanding Predictions centre.
 // Uses server-side admin_outstanding_predictions: shows submission status, never sealed scores.
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as opSb } from './plp-client.js?v=1';
 
-const opSb = createClient('https://jzrbaeyvwagrwukntjbk.supabase.co', 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+
 const OP_TZ = 'Europe/London';
 const opState = {
   leagueId:null, season:null, fixtures:[], scope:'day', day:null, week:null,

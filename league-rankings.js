@@ -2,12 +2,9 @@
 // Full-league comparison charts for the Premier League Predictions app.
 // Uses existing proven Stats RPCs only. No scoring, lock or stored prediction changes.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as lrSb } from './plp-client.js?v=1';
 
-const lrSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let lrCtx=null;
 let lrData=null;

@@ -3,12 +3,9 @@
 // Renders when it can see the League Stats "League records" card.
 // No dependency on the new get_league_story_insights RPC.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sb } from './plp-client.js?v=1';
 
-const sb = createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let ctx=null;
 let dataCache=null;

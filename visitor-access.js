@@ -1,12 +1,9 @@
 // VISITOR ACCESS V1
 // Email-specific read-only spectator mode for Premier League Predictions.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as vaSb } from './plp-client.js?v=1';
 
-const vaSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const VA_KEY='plp_visitor_invite';
 let vaCode=(new URLSearchParams(location.search).get('visit')||'').trim().toUpperCase();

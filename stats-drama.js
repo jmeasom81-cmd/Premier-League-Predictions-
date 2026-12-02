@@ -1,12 +1,9 @@
 // STATS DRAMA V1
 // Shared league-wide Stats stories: regrets, near misses, inspired changes and late-goal swings.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sdSb } from './plp-client.js?v=1';
 
-const sdSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let sdCtx=null;
 let sdData=null;

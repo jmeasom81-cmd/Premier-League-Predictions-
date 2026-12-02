@@ -1,10 +1,7 @@
 // 0–0 STATISTICS — member-visible, official-results-only goalless draw analysis.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as nnSb } from './plp-client.js?v=1';
 
-const nnSb=createClient(
- 'https://jzrbaeyvwagrwukntjbk.supabase.co',
- 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 let nnUser=null,nnLeague=null,nnData=null,nnLoadedAt=0,nnPending=null;
 let nnRankMode='points',nnClubMode='nil_picks',nnChosenPlayer=null;
 const nnArray=x=>Array.isArray(x)?x:[];

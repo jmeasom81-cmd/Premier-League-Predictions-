@@ -2,12 +2,9 @@
 // Simplified Stats UX: My Stats first, League Stats second.
 // Presentation-only layer: reuses existing Supabase RPCs and does not change scoring, locks or stored predictions.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sfSb } from './plp-client.js?v=1';
 
-const sfSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let sfCtx=null;
 let sfProfiles=null;

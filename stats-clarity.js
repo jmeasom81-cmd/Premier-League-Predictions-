@@ -1,12 +1,9 @@
 // STATS CLARITY V1 - simplify player stats into clear football-language summaries
 // Works for every selected human player and keeps Stats Evidence tap-through details.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as scSb } from './plp-client.js?v=1';
 
-const scSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let scCtx=null,scProfiles=null,scProfilesAt=0,scBusy=false,scTimer=null;
 

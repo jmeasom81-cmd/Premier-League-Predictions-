@@ -1,9 +1,9 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as rh } from './plp-client.js?v=1';
 
 const RH_URL='https://jzrbaeyvwagrwukntjbk.supabase.co';
 const RH_KEY='sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8';
 // Reuse the main app's authenticated client so Results cannot drift onto an anonymous session.
-const rh=window.plpSupabase || createClient(RH_URL,RH_KEY);
+
 
 let leagueId=null;
 let resultsCache=[];

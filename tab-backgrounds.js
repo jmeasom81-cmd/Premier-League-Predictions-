@@ -1,9 +1,6 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sbTabs } from './plp-client.js?v=1';
 
-const sbTabs = createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 const VALID_TABS = ['home','predict','table','stats','ai','chat','more'];
 const backgrounds = new Map();

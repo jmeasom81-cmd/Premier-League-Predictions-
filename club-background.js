@@ -1,8 +1,8 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as clubBgSb } from './plp-client.js?v=1';
 
 const CLUB_BG_URL = 'https://jzrbaeyvwagrwukntjbk.supabase.co';
 const CLUB_BG_KEY = 'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8';
-const clubBgSb = createClient(CLUB_BG_URL, CLUB_BG_KEY);
+
 
 const CLUBS = [
   { key:'arsenal', label:'Arsenal', domain:'arsenal.com', aliases:['arsenal','gunners'] },

@@ -1,6 +1,6 @@
 // Late Entry Rescue - owner controlled; missing predictions only.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const LR=createClient('https://jzrbaeyvwagrwukntjbk.supabase.co','sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+import { plpSupabase as LR } from './plp-client.js?v=1';
+
 let ctx=null,sessionId=null,mine=[],overview=null,day=null,checkedAt=0,fetching=false,busy=false,timer=null,deepHandled=false;
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const array=x=>Array.isArray(x)?x:[];

@@ -1,14 +1,11 @@
 // RESULTS SMOOTH DETAIL V1
 // Replaces Results -> Match Centre full-screen jump with an inline finished-match drawer.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as rsiSb } from './plp-client.js?v=1';
 import { renderPredictionOutcomes } from './prediction-outcomes.js';
 
 
-const rsiSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let rsiLeagueId=null;
 let rsiUserId=null;

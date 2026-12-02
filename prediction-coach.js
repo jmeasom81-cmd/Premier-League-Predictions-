@@ -1,12 +1,9 @@
 // PREDICTION COACH V2.1
 // Stable isolated coach panel: never replaces the native Predict page.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as pcSb } from './plp-client.js?v=1';
 
-const pcSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let pcCtx=null;
 let pcData=null;

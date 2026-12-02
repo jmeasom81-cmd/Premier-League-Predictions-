@@ -1,12 +1,9 @@
 // OWNER MESSAGE GENERATOR V3
 // Flexible owner-only WhatsApp/Home message generator using real league data.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as mgSb } from './plp-client.js?v=1';
 
-const mgSb=createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 // Deep links use the same origin players are already signed into (GitHub Pages or Vercel).
 const MG_APP=location.origin+location.pathname;

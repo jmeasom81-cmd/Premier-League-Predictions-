@@ -1,7 +1,7 @@
 // EXPANDED STATS CLEAN V2 - 2026-09-05
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as sbLjs } from './plp-client.js?v=1';
 
-const sbLjs=createClient('https://jzrbaeyvwagrwukntjbk.supabase.co','sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+
 let ctx=null,journey=null,profiles=null,mode=null,primary=null,rival='',statsUser=null,timer=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ord=n=>{n=+n||0;const s=['th','st','nd','rd'],v=n%100;return`${n}${s[(v-20)%10]||s[v]||s[0]}`};

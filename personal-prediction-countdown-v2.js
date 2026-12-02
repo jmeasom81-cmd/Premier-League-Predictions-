@@ -2,12 +2,9 @@
 // Shows each signed-in player a personal countdown only when THEY have missing predictions
 // that will lock within the next 24 hours.
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { plpSupabase as ppcSb } from './plp-client.js?v=1';
 
-const ppcSb = createClient(
-  'https://jzrbaeyvwagrwukntjbk.supabase.co',
-  'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
-);
+
 
 let ppcCtx = null;
 let ppcData = null;

@@ -1,8 +1,8 @@
 // MATCHDAY PHOTOS + VIDEOS V2
 // Owner posts photos and short clips; active members see a private gallery.
 // All media is held in a private Supabase bucket and read with short-lived signed URLs.
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const lspSb=createClient('https://jzrbaeyvwagrwukntjbk.supabase.co','sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8');
+import { plpSupabase as lspSb } from './plp-client.js?v=1';
+
 const lspBucket='live-score-photos';
 let lspCtx=null,lspUid=null,lspGallery=null,lspAt=0,lspFetchPromise=null,lspUploadBusy=false,lspTimer=null,lspSelected=null;
 let lspMediaIndex=0;
