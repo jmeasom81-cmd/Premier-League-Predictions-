@@ -34,7 +34,9 @@ function drCss(){
 }
 
 async function drInitOwner(){
-  if(drOwner&&drLeagueId)return true;if(drInitBusy)return false;drInitBusy=true;
+  const known=window.plpLeagueContext;
+  if(known){drOwner=known.role==='admin'||String(known.ownerId)===String(known.userId);drLeagueId=known.leagueId;drLeagueName=known.name||'';return drOwner}
+  if(drInitBusy)return false;drInitBusy=true;
   try{
     const {data:{session}}=await drSb.auth.getSession();if(!session)return false;const uid=session.user.id;
     const {data:ms,error}=await drSb.from('league_members').select('league_id,status,role').eq('user_id',uid).eq('status','active');if(error)throw error;
@@ -109,7 +111,7 @@ async function drRender(day=null){
 async function drOpen(){if(!await drInitOwner())return;document.querySelector('.drOverlay')?.remove();const o=document.createElement('div');o.className='drOverlay';o.innerHTML=`<div class="drShell"><div class="drHead"><div class="drHeadTop"><div><div class="drEyebrow">Private league owner</div><div class="drTitle">Daily WhatsApp Recap</div><div class="drSub">Single-day winner · top performers · exacts · movers · current table</div></div><button type="button" class="drClose" aria-label="Close">✕</button></div></div><div class="drBody"></div></div>`;document.body.appendChild(o);document.body.style.overflow='hidden';o.querySelector('.drClose').addEventListener('click',drClose);o.addEventListener('click',e=>{if(e.target===o)drClose()});drStyle='friendly';await drRender()}
 
 async function drInject(){
-  if(!await drInitOwner())return;const main=document.getElementById('main'),onMore=!!document.querySelector('#nav button[data-v="more"].active');if(!main||!onMore||main.querySelector('.drAdminCard'))return;
+  if(document.hidden||!window.plpLeagueContext)return;const main=document.getElementById('main'),onMore=!!document.querySelector('#nav button[data-v="more"].active');if(!main||!onMore||main.querySelector('.drAdminCard'))return;if(!await drInitOwner())return;if(!document.querySelector('#nav button[data-v="more"].active')||main.querySelector('.drAdminCard'))return;
   const card=document.createElement('div');card.className='card drAdminCard';card.innerHTML=`<div class="drAdminTop"><div><div class="section" style="margin-bottom:3px"><h2>📣 Daily WhatsApp recap</h2></div><div class="notice">Send a single-day performance roundup after the day's matches — winner, top scorers, exacts and league movement.</div></div><span class="drTag">Only you</span></div><button type="button" class="btn good" style="margin-top:10px" data-dr-open>Generate daily recap</button>`;
   const wr=main.querySelector('.wrAdminCard'),wa=main.querySelector('.waAdminCard');if(wr?.nextSibling)main.insertBefore(card,wr.nextSibling);else if(wr)main.appendChild(card);else if(wa?.nextSibling)main.insertBefore(card,wa.nextSibling);else if(wa)main.appendChild(card);else{const first=main.querySelector('.card');if(first?.nextSibling)main.insertBefore(card,first.nextSibling);else main.appendChild(card)}card.querySelector('[data-dr-open]').addEventListener('click',drOpen);
 }

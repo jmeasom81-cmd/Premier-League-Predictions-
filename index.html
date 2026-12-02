@@ -34,17 +34,21 @@
 </div>
 <script>
 (function(){
-  window.plpShowStartupError=function(){
-    const main=document.getElementById('main');
-    if(!main||!main.querySelector('#plp-startup-loading'))return;
-    main.innerHTML='<div class="card" role="alert"><h2>Taking longer than expected</h2><p class="notice">We couldn’t finish loading the league. Check your connection and try again. Your saved predictions are not affected.</p><button class="btn" id="plp-startup-retry">Retry loading</button></div>';
-    document.getElementById('plp-startup-retry').onclick=function(){location.reload()};
-  };
-  setTimeout(window.plpShowStartupError,15000);
+ let stage='Restoring your sign-in…';
+ function panel(title,detail,retry){
+  const el=document.getElementById('plp-startup-loading');if(!el)return;
+  el.className='card';el.innerHTML='<h2></h2><p class="notice"></p>';
+  el.querySelector('h2').textContent=title;el.querySelector('p').textContent=detail;
+  if(retry){const b=document.createElement('button');b.className='btn';b.textContent='Retry loading';b.onclick=()=>location.reload();el.append(b)}
+ }
+ window.plpStartupStage=s=>{stage=s;panel('Opening your league',stage,false)};
+ window.plpShowStartupError=()=>panel('Unable to finish loading','The league server could not complete this request. Your saved predictions are unaffected. Please try again.',true);
+ setTimeout(()=>panel('League server is busy',stage+' Please wait — refreshing repeatedly can slow things down.',false),12000);
+ setTimeout(()=>panel('Still connecting',stage+' You can continue waiting or retry if needed.',true),60000);
 })();
 </script>
 <script type="module">
-import { plpSupabase as sb } from './plp-client.js?v=1';
+import { plpSupabase as sb } from './plp-client.js?v=2';
 const PLAYER_APP_URL='https://jmeasom81-cmd.github.io/Premier-League-Predictions-/';
 let authEmailCooldownUntil=0;
 let authRequestInFlight=false;
@@ -55,6 +59,7 @@ async function requestAuthEmail(reset){if(authRequestInFlight||Date.now()<authEm
 window.plpSupabase=sb;
 const main=document.getElementById('main'),hdr=document.getElementById('hdr'),nav=document.getElementById('nav');
 const UK='Europe/London',PENDING='plp_join';
+let coreReady=false,extraReady={more:false,chat:false},extraTasks={},coreLoadTask=null;
 let session=null,membership=null,league=null,fixtures=[],members=[],profiles={},standings=[],submission=[],invites=[],notices=[],chat=[],history=[],historyLoaded=false,statsData=null,statsLoaded=false,verificationQueue=[],selectedPredictionMatchweek=null,view='home',authMode='signin',recoveryMode=false,deepOpen=null;
 const q=new URLSearchParams(location.search);if(q.get('join'))localStorage.setItem(PENDING,q.get('join').toUpperCase());deepOpen=q.get('open');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,7 +77,16 @@ function state(f){if(hasResult(f)||f.fixture_status==='completed')return'done';i
 function setView(v){view=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));render();window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v===view)return;if(b.dataset.v==='predict')selectedPredictionMatchweek=null;setView(b.dataset.v)});
 
+let enhancementsStarted=false;
+async function startEnhancements(){
+ if(enhancementsStarted)return;enhancementsStarted=true;
+ for(const path of ["./visitor-access.js?boot=20261202b","./home-focus.js?v=6&boot=20261202b","./owner-player-preview.js?v=2&boot=20261202b","./league-feed-v3.js?v=5&boot=20261202b","./season-forecast-v13.js?boot=20261202b","./personal-prediction-countdown-v2.js?boot=20261202b","./prediction-coach.js?v=3&boot=20261202b","./club-background.js?boot=20261202b","./tab-backgrounds.js?boot=20261202b","./outstanding-predictions-admin.js?v=2&boot=20261202b","./late-entry-rescue.js?v=1&boot=20261202b","./direct-messages.js?v=2&boot=20261202b","./football-background-refresh.js","./live-updates-scroll.js?boot=20261202b","./results-hub.js?v=2&boot=20261202b","./results-smooth-detail.js?v=2&boot=20261202b","./results-collapse.js","./league-journey-stats.js?boot=20261202b","./stats-evidence.js?boot=20261202b","./stats-clarity.js?boot=20261202b","./stats-drama.js?boot=20261202b","./stats-focus.js?v=11&boot=20261202b","./nil-nil-stats.js?v=1&boot=20261202b","./team-player-stats.js?v=4&boot=20261202b","./stats-rich-league.js?boot=20261202b","./league-rankings.js?boot=20261202b","./daily-whatsapp-recap.js?v=8&boot=20261202b","./matchday-centre.js?v=8&boot=20261202b","./personal-honours.js?v=6&boot=20261202b","./owner-live-score-control.js?v=1&boot=20261202b","./owner-end-match.js?v=1&boot=20261202b","./live-score-photos.js?v=2&boot=20261202b","./live-vidiprinter.js?v=4&boot=20261202b","./completed-match-centre.js?v=2&boot=20261202b","./owner-message-generator-v2.js?v=8&boot=20261202b","./ui-cleanup.js?v=4"]){
+  try{await import(path)}catch(e){console.warn('Optional league module:',path,e)}
+ }
+}
 async function init(){
+ window.plpStartupStage?.('Restoring your sign-in…');
+ if(q.get('visit')){await import("./visitor-access.js?boot=20261202b");return}
  const{data:{session:s},error}=await sb.auth.getSession();if(error)throw error;session=s;
  sb.auth.onAuthStateChange((ev,s2)=>{
   const previousUser=session?.user?.id||null;
@@ -97,15 +111,21 @@ function route(){
 }
 async function runRoute(){
  if(recoveryMode&&session)return showRecovery();
- if(!session){membership=null;league=null;return auth();}
+ if(!session){coreReady=false;window.plpLeagueContext=null;membership=null;league=null;extraReady={more:false,chat:false};return auth();}
+ window.plpStartupStage?.('Checking your league membership…');
  const uid=session.user.id,{data:mm,error}=await sb.from('league_members').select('*').eq('user_id',uid);
  if(error)throw error;
  membership=(mm||[]).find(x=>x.status==='active')||null;
  if(!membership)return onboard();
  localStorage.removeItem(PENDING);
- await load(true);if(session?.user?.id!==uid)return;hdr.style.display='block';nav.style.display='grid';document.getElementById('who').textContent=`${badge(uid)} ${prof(uid).display_name||session.user.email}`;
+ hdr.style.display='block';document.getElementById('who').textContent=session.user.email||'Signed in';
+ window.plpStartupStage?.('Loading fixtures and the league table…');
+ await load(true,'core');if(session?.user?.id!==uid)return;
+ window.plpLeagueContext={userId:uid,leagueId:membership.league_id,role:membership.role,ownerId:league.created_by,name:league.name};
+ coreReady=true;nav.style.display='grid';document.getElementById('who').textContent=`${badge(uid)} ${prof(uid).display_name||session.user.email}`;
  if(deepOpen&&['home','predict','table','stats','ai','chat','more'].includes(deepOpen)){view=deepOpen;deepOpen=null}
  setView(view);
+ startEnhancements();
 }
 async function auth(){
  hdr.style.display='none';nav.style.display='none';
@@ -131,24 +151,50 @@ async function onboard(){hdr.style.display='none';nav.style.display='none';const
  main.innerHTML=`<div class="auth"><div class="card"><h2>Join ${esc(info.league_name)}</h2><div class="field"><label>Your name</label><input id="n"></div><div class="field"><label>Team name</label><input id="t"></div><div class="field"><label>Badge</label><select id="b">${['⚽','🦁','🔥','⚡','👑','🐺','🦅','🎯','🏆'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>Favourite club (optional)</label><input id="c"></div><button class="btn good" id="join" style="width:100%">Join league</button><p class="notice">Joining closes ${fmt(info.join_deadline)}.</p></div></div>`;
  document.getElementById('join').onclick=async()=>{const{error}=await sb.rpc('accept_league_invite',{p_code:code,p_display_name:document.getElementById('n').value.trim(),p_team_name:document.getElementById('t').value.trim(),p_badge:document.getElementById('b').value,p_favourite_club:document.getElementById('c').value.trim()||null});if(error)return alert(error.message);localStorage.removeItem(PENDING);route()};
 }
-async function load(strict=false){
- const lid=membership.league_id;
- const [L,F,M,S,SS,I,N,C]=await Promise.all([
-  sb.from('leagues').select('*').eq('id',lid).single(),
-  sb.rpc('get_current_match_centre',{p_league_id:lid}),
-  sb.from('league_members').select('*').eq('league_id',lid),
-  sb.from('league_standings_with_ai').select('*').eq('league_id',lid),
-  sb.rpc('get_submission_status',{p_league_id:lid}),
-  sb.from('invites').select('*').eq('league_id',lid).order('created_at',{ascending:false}),
-  sb.from('notices').select('*').eq('league_id',lid).order('pinned',{ascending:false}).order('priority',{ascending:false}),
-  sb.from('chat_messages').select('*').eq('league_id',lid).order('created_at',{ascending:true}).limit(100)
- ]);
- if(strict){if(L.error||!L.data)throw L.error||new Error('League unavailable');if(F.error)throw F.error;if(M.error)throw M.error;if(S.error)throw S.error;}
- league=L.data;fixtures=F.data||[];members=(M.data||[]).filter(x=>x.status==='active');standings=S.data||[];submission=SS.data||[];invites=I.data||[];notices=(N.data||[]).filter(n=>(!n.active_from||new Date(n.active_from)<=new Date())&&(!n.active_until||new Date(n.active_until)>new Date()));chat=C.data||[];
- const ids=members.map(x=>x.user_id);if(ids.length){const{data}=await sb.from('profiles').select('*').in('user_id',ids);profiles=Object.fromEntries((data||[]).map(x=>[x.user_id,x]))}
- if(isVerifier()){const{data}=await sb.rpc('get_results_verification_queue',{p_league_id:lid});verificationQueue=data||[]}else verificationQueue=[];
+async function loadExtras(which){
+ if(extraTasks[which])return extraTasks[which];
+ const uid=currentUserId(),lid=membership?.league_id;if(!uid||!lid)return;
+ const task=(async()=>{
+  if(which==='chat'){
+   const C=await sb.from('chat_messages').select('*').eq('league_id',lid).order('created_at',{ascending:true}).limit(100);
+   if(C.error)throw C.error;if(currentUserId()===uid){chat=C.data||[];extraReady.chat=true}
+  }else{
+   const [I,V]=await Promise.all([sb.from('invites').select('*').eq('league_id',lid).order('created_at',{ascending:false}),isVerifier()?sb.rpc('get_results_verification_queue',{p_league_id:lid}):Promise.resolve({data:[]})]);
+   if(I.error)throw I.error;if(V.error)throw V.error;
+   if(currentUserId()===uid){invites=I.data||[];verificationQueue=V.data||[];extraReady.more=true}
+  }
+ })().finally(()=>{if(extraTasks[which]===task)delete extraTasks[which]});
+ extraTasks[which]=task;return task;
 }
-function render(){if(view==='home')home();else if(view==='predict')predictPage();else if(view==='table')tablePage();else if(view==='stats')statsPage();else if(view==='ai')aiPage();else if(view==='chat')chatPage();else more()}
+async function load(strict=false,mode='all'){
+ if(coreLoadTask){await coreLoadTask;if(mode==='all'&&['chat','more'].includes(view))await loadExtras(view);return}
+ const uid=currentUserId(),lid=membership?.league_id;if(!uid||!lid)return;
+ const task=(async()=>{
+  const [L,F,M,S,SS,N]=await Promise.all([
+   sb.from('leagues').select('*').eq('id',lid).single(),
+   sb.rpc('get_current_match_centre',{p_league_id:lid}),
+   sb.from('league_members').select('*').eq('league_id',lid),
+   sb.from('league_standings_with_ai').select('*').eq('league_id',lid),
+   sb.rpc('get_submission_status',{p_league_id:lid}),
+   sb.from('notices').select('*').eq('league_id',lid).order('pinned',{ascending:false}).order('priority',{ascending:false})
+  ]);
+  if(strict){for(const r of [L,F,M,S])if(r.error)throw r.error;if(!L.data)throw new Error('League unavailable')}
+  if(currentUserId()!==uid)return;
+  if(!L.error&&L.data)league=L.data;if(!F.error)fixtures=F.data||[];if(!M.error)members=(M.data||[]).filter(x=>x.status==='active');if(!S.error)standings=S.data||[];if(!SS.error)submission=SS.data||[];if(!N.error)notices=(N.data||[]).filter(n=>(!n.active_from||new Date(n.active_from)<=new Date())&&(!n.active_until||new Date(n.active_until)>new Date()));
+  const ids=members.map(x=>x.user_id);if(ids.length){const {data,error}=await sb.from('profiles').select('*').in('user_id',ids);if(!error&&currentUserId()===uid)profiles=Object.fromEntries((data||[]).map(x=>[x.user_id,x]))}
+ })().finally(()=>{if(coreLoadTask===task)coreLoadTask=null});
+ coreLoadTask=task;await task;
+ if(mode==='all'&&['chat','more'].includes(view))await loadExtras(view);
+}
+function render(){
+ if(!coreReady)return;
+ if(['chat','more'].includes(view)&&!extraReady[view]){
+  const requested=view;
+  main.innerHTML='<div class="card"><h2>Loading '+(requested==='chat'?'league chat':'settings')+'…</h2><p class="notice">You can switch tabs while this loads.</p></div>';
+  loadExtras(requested).then(()=>{if(coreReady&&view===requested&&extraReady[requested])render()}).catch(error=>{if(view!==requested)return;main.innerHTML='<div class="card"><h2>Still waiting for the server</h2><p class="notice">This section could not load.</p><button class="btn" id="extraRetry">Retry</button></div>';document.getElementById('extraRetry').onclick=()=>render();console.warn('Section load:',error)});
+  return;
+ }
+ if(view==='home')home();else if(view==='predict')predictPage();else if(view==='table')tablePage();else if(view==='stats')statsPage();else if(view==='ai')aiPage();else if(view==='chat')chatPage();else more()}
 function fixtureCard(f,edit=true){const s=state(f),label=s==='open'?'OPEN':s==='soon'?'NOT OPEN':s==='locked'?'LOCKED':s==='postponed'?'POSTPONED':'FINISHED',p=hasOwnPick(f),r=hasResult(f);const myPts=r&&p?points(f.your_home_score,f.your_away_score,f.result_home_score,f.result_away_score):0;return `<div class="fixture" id="fixture-${f.fixture_id}"><div class="ftop"><span class="date">${fmt(f.kickoff_at)} · Locks ${fmt(f.prediction_lock_at)}</span><span class="pill ${s}">${label}</span></div><div class="teams"><div class="team"><button class="teamBtn" onclick="showForm('${f.fixture_id}','home')">${esc(f.home_team)}</button></div><div class="score">${r?`<b>${f.result_home_score}</b><span>–</span><b>${f.result_away_score}</b>`:`<input id="h-${f.fixture_id}" type="number" min="0" max="20" value="${p?f.your_home_score:''}" ${s==='open'&&edit?'':'disabled'}><span>–</span><input id="a-${f.fixture_id}" type="number" min="0" max="20" value="${p?f.your_away_score:''}" ${s==='open'&&edit?'':'disabled'}>`}</div><div class="team away"><button class="teamBtn" onclick="showForm('${f.fixture_id}','away')">${esc(f.away_team)}</button></div></div><div class="factions"><span class="${p?'saved':'notice'}">${p?`Your pick ${f.your_home_score}–${f.your_away_score}${r?` · +${myPts} point${myPts===1?'':'s'}`:''}`:s==='open'?'Enter your score':s==='soon'?`Opens ${fmt(f.prediction_open_at)}`:s==='postponed'?'Prediction paused':'No pick'}</span>${s==='open'&&edit?`<button class="btn small" onclick="savePred('${f.fixture_id}')">${p?'Update':'Save'}</button>`:''}</div><div class="insightActions"><button class="btn secondary small" onclick="showForm('${f.fixture_id}','home')">📊 ${esc(f.home_team)} form</button><button class="btn secondary small" onclick="showH2H('${f.fixture_id}')">↔ H2H</button><button class="btn secondary small" onclick="showForm('${f.fixture_id}','away')">📊 ${esc(f.away_team)} form</button>${f.highlight_url?`<a class="btn link small" href="${esc(f.highlight_url)}" target="_blank" rel="noopener">🎬 Watch highlights</a>`:''}</div><div id="insight-${f.fixture_id}"></div></div>`}
 window.savePred=async id=>{const h=document.getElementById('h-'+id),a=document.getElementById('a-'+id);if(!h||!a||h.value===''||a.value==='')return alert('Enter both scores.');const{error}=await sb.rpc('save_prediction',{p_fixture_id:id,p_home_score:+h.value,p_away_score:+a.value});if(error)return alert(error.message);await load();render()};
 window.showForm=(id,side)=>{const f=fixtures.find(x=>x.fixture_id===id);if(!f)return;const arr=side==='home'?f.home_form:f.away_form,name=side==='home'?f.home_team:f.away_team,box=document.getElementById('insight-'+id);if(!box)return;box.innerHTML=`<div class="insight"><div class="section"><h2 style="font-size:14px">${esc(name)} · last 6 league matches</h2><span>Newest first</span></div>${(arr||[]).length?(arr||[]).map(m=>`<div class="formrow"><span class="resultBadge ${esc(m.result)}">${esc(m.result)}</span><b>${esc(m.score)}</b><span>${m.venue==='H'?'vs':'at'} <b>${esc(m.opponent)}</b><div class="tiny">${esc(m.competition||'League')} · ${fmtDate(m.date)}</div></span><span>${m.venue==='H'?'H':'A'}</span></div>`).join(''):`<div class="notice">No form data is available yet.</div>`}</div>`};
@@ -191,53 +237,24 @@ function downloadBlob(content,type,name){const url=URL.createObjectURL(new Blob(
 window.exportSeasonBackup=async format=>{try{const{data,error}=await sb.rpc('admin_export_season_backup',{p_league_id:league.id});if(error)throw error;const day=new Date().toISOString().slice(0,10),base=`PLP-Season-Backup-${day}`;if(format==='html')downloadBlob(backupReadableHtml(data),'text/html;charset=utf-8',base+'.html');else downloadBlob(JSON.stringify(data,null,2),'application/json',base+'.json');localStorage.setItem('plp_last_backup',new Date().toISOString());alert(format==='html'?'Readable season report downloaded.':'Recovery data downloaded. Keep it somewhere outside the app.');more()}catch(e){alert(e.message||String(e))}};
 function adminHtml(){if(!isAdmin())return'';const last=localStorage.getItem('plp_last_backup');return `<div class="card"><div class="section"><h2>📨 Outstanding Predictions</h2><span>Admin only</span></div><p class="notice">One place to check every player, choose a game day, matchweek, two weeks or custom dates, and write WhatsApp reminders.</p><button class="btn good" onclick="outstandingOpen()">Open Outstanding Predictions</button></div><div class="card"><div class="section"><h2>Admin · Results</h2><span>Manual rescue</span></div><p class="notice">Results normally arrive automatically and can then be human-verified below. Use this section only to rescue a missing result or force a manual override.</p>${fixtures.map(f=>`<div class="person"><span><b>${esc(f.home_team)} v ${esc(f.away_team)}</b></span><span class="score"><input id="rh-${f.fixture_id}" type="number" min="0" max="20" value="${f.result_home_score??''}"><span>–</span><input id="ra-${f.fixture_id}" type="number" min="0" max="20" value="${f.result_away_score??''}"><button class="btn small" onclick="saveResult('${f.fixture_id}')">Save</button></span></div>`).join('')}</div><div class="card"><div class="section"><h2>📦 Season Backup</h2><span>${last?`Last: ${fmt(last)}`:'Not downloaded yet'}</span></div><p class="notice">Creates an independent copy of players, fixtures, results, sealed predictions and integrity records. <b>Unlocked predictions are never included.</b></p><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn good" onclick="exportSeasonBackup('html')">Readable report</button><button class="btn secondary" onclick="exportSeasonBackup('json')">Recovery data (.json)</button></div></div><div class="card"><div class="section"><h2>Admin · Notice</h2><span>Post update</span></div><div class="field"><label>Title</label><input id="nt"></div><div class="field"><label>Message</label><textarea id="nb" rows="3"></textarea></div><button class="btn" onclick="postNotice()">Post notice</button></div>`}
 function more(){const u=currentUserId(),p=prof(u),pending=invites.filter(i=>i.status==='pending');main.innerHTML=`<div class="card"><div class="section"><h2>Your profile</h2><span class="roleTag">${esc(roleLabel())}</span></div><div class="field"><label>Name</label><input id="pn" value="${esc(p.display_name||'')}"></div><div class="field"><label>Team name</label><input id="pt" value="${esc(p.team_name||'')}"></div><div class="field"><label>Badge</label><select id="pb">${['⚽','🦁','🔥','⚡','👑','🐺','🦅','🎯','🏆'].map(x=>`<option ${x===p.badge?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Favourite club</label><input id="pc" value="${esc(p.favourite_club||'')}"></div><button class="btn good" onclick="saveProfile()">Save profile</button></div><div class="card"><div class="section"><h2>🔐 Sign-in</h2><span>Password</span></div><p class="notice">Set or change your password here. Your existing email sign-in link remains available as a fallback.</p><div class="field"><label>New password</label><input id="newPassword" type="password" minlength="8"></div><button class="btn secondary" onclick="setPassword()">Set / change password</button></div><div class="card"><div class="section"><h2>Invite a player</h2><span>Everyone can invite</span></div><p class="notice">Active players can invite friends until <b>${fmt(league.join_deadline)}</b>.</p><button class="btn" id="newInvite">Create WhatsApp invite</button>${pending.length?`<div class="sep"></div>${pending.slice(0,5).map(i=>`<div class="person"><span><b>${esc(i.code)}</b><div class="tiny">Pending</div></span><button class="btn secondary small" onclick="shareInvite('${esc(i.code)}')">Share</button></div>`).join('')}`:''}</div><div class="card"><div class="section"><h2>History</h2><span>Revealed picks & results</span></div><button class="btn secondary" onclick="showHistory()">View league history</button></div>${verifierHtml()}${adminHtml()}<div class="card"><button class="btn danger" id="logout">Log out</button></div>`;if(isAdmin()){const profileCard=main.querySelector('.card');if(profileCard){const shortcut=document.createElement('div');shortcut.className='plpProfilePlayerStats';shortcut.innerHTML='<div class="sep"></div><div class="notice"><b>👤 Individual Player Stats</b><div class="tiny">Daily stats and WhatsApp reports for any league player</div></div>'+nativePlayerStatsButton();profileCard.appendChild(shortcut)}}document.getElementById('newInvite').onclick=createInvite;document.getElementById('logout').onclick=()=>sb.auth.signOut()}
-setInterval(async()=>{if(session&&membership&&view==='chat'){await load();chatPage()}},15000);
+let refreshingView=false;
 setInterval(async()=>{
-  if(!session||!membership||!['table','stats','ai','more'].includes(view))return;
-  // Never destroy the Stats DOM while someone is reading/scanning the chart or table.
-  // Mark the cached base stats stale; next genuine Stats navigation reloads fresh data.
-  if(view==='stats'){statsLoaded=false;return}
-  const requestedView=view;
-  await load();
-  if(view===requestedView)render();
+ if(document.hidden||!coreReady||!session||!membership||view!=='chat'||refreshingView)return;
+ refreshingView=true;try{await loadExtras('chat');if(view==='chat'&&!document.getElementById('chatinput')?.value)chatPage()}catch(e){console.warn('Chat refresh:',e)}finally{refreshingView=false}
+},30000);
+setInterval(async()=>{
+ if(document.hidden||!coreReady||!session||!membership||refreshingView)return;
+ const requested=view,lid=membership.league_id,uid=currentUserId();
+ if(view==='stats'){statsLoaded=false;return}
+ if(!['table','ai'].includes(view))return;
+ refreshingView=true;
+ try{
+  if(requested==='table'){const S=await sb.from('league_standings_with_ai').select('*').eq('league_id',lid);if(!S.error&&currentUserId()===uid)standings=S.data||[]}
+  else{const F=await sb.rpc('get_current_match_centre',{p_league_id:lid});if(!F.error&&currentUserId()===uid)fixtures=F.data||[]}
+  if(view===requested&&currentUserId()===uid)render();
+ }catch(e){console.warn('View refresh:',e)}finally{refreshingView=false}
 },60000);
 init().catch(error=>{console.error('League startup:',error);window.plpShowStartupError?.();});
 </script>
-<script type="module" src="./visitor-access.js?boot=20261202"></script>
-<script type="module" src="./home-focus.js?v=6&boot=20261202"></script>
-<script type="module" src="./owner-player-preview.js?v=2&boot=20261202"></script>
-<script type="module" src="./league-feed-v3.js?v=5&boot=20261202"></script>
-<script type="module" src="./season-forecast-v13.js?boot=20261202"></script>
-<script type="module" src="./personal-prediction-countdown-v2.js?boot=20261202"></script>
-<script type="module" src="./prediction-coach.js?v=3&boot=20261202"></script>
-<script type="module" src="./club-background.js?boot=20261202"></script>
-<script type="module" src="./tab-backgrounds.js?boot=20261202"></script>
-<script type="module" src="./outstanding-predictions-admin.js?v=2&boot=20261202"></script>
-<script type="module" src="./late-entry-rescue.js?v=1&boot=20261202"></script>
-<script type="module" src="./direct-messages.js?v=2&boot=20261202"></script>
-<script type="module" src="./football-background-refresh.js"></script>
-<script type="module" src="./live-updates-scroll.js?boot=20261202"></script>
-<script type="module" src="./results-hub.js?v=2&boot=20261202"></script>
-<script type="module" src="./results-smooth-detail.js?v=2&boot=20261202"></script>
-<script type="module" src="./results-collapse.js"></script>
-<script type="module" src="./league-journey-stats.js?boot=20261202"></script>
-<script type="module" src="./stats-evidence.js?boot=20261202"></script>
-<script type="module" src="./stats-clarity.js?boot=20261202"></script>
-<script type="module" src="./stats-drama.js?boot=20261202"></script>
-<script type="module" src="./stats-focus.js?v=11&boot=20261202"></script>
-<script type="module" src="./nil-nil-stats.js?v=1&boot=20261202"></script>
-<script type="module" src="./team-player-stats.js?v=4&boot=20261202"></script>
-<script type="module" src="./stats-rich-league.js?boot=20261202"></script>
-<script type="module" src="./league-rankings.js?boot=20261202"></script>
-<script type="module" src="./daily-whatsapp-recap.js?v=8&boot=20261202"></script>
-<script type="module" src="./matchday-centre.js?v=8&boot=20261202"></script>
-<script type="module" src="./personal-honours.js?v=6&boot=20261202"></script>
-<script type="module" src="./owner-live-score-control.js?v=1&boot=20261202"></script>
-<script type="module" src="./owner-end-match.js?v=1&boot=20261202"></script>
-<script type="module" src="./live-score-photos.js?v=2&boot=20261202"></script>
-<script type="module" src="./live-vidiprinter.js?v=4&boot=20261202"></script>
-<script type="module" src="./completed-match-centre.js?v=2&boot=20261202"></script>
-<script type="module" src="./owner-message-generator-v2.js?v=8&boot=20261202"></script>
-<script type="module" src="./ui-cleanup.js?v=4"></script>
 </body>
 </html>

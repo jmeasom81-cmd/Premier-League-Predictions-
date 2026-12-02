@@ -322,6 +322,9 @@ function engCurrentScreen(){
 }
 
 async function engResolve(){
+  const known=window.plpLeagueContext;
+  if(known){engLeagueId=known.leagueId;engRole=known.role||'player';engOwner=String(known.ownerId||'')===String(known.userId);return true}
+  if(document.getElementById('nav')?.style.display==='none')return false;
   try{
     const {data:{session}}=await sbTabs.auth.getSession();
     if(!session) return false;
@@ -1017,11 +1020,10 @@ function pcCloseOverlay(){
 }
 
 async function pcMaybeInject(){
-  await pcInitOwner();
-  if(!pcOwner) return;
-  const main=document.getElementById('main');
-  const onMore=!!document.querySelector('#nav button[data-v="more"].active');
-  if(!main||!onMore||main.querySelector('.pcAdminCard')) return;
+  if(document.hidden||!window.plpLeagueContext)return;
+  const main=document.getElementById('main'),onMore=!!document.querySelector('#nav button[data-v="more"].active');
+  if(!main||!onMore||main.querySelector('.pcAdminCard'))return;
+  await pcInitOwner();if(!pcOwner||!document.querySelector('#nav button[data-v="more"].active')||main.querySelector('.pcAdminCard'))return;
 
   const card=document.createElement('div');
   card.className='card pcAdminCard';
