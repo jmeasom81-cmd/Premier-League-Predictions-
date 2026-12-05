@@ -28,7 +28,7 @@
 </head>
 <body>
 <div class="app">
-<header id="hdr" style="display:none"><div class="head"><div><div class="eyebrow">2026/27</div><h1>Premier League<br>Predictions</h1><div class="sub">3 exact · 1 correct outcome · just for fun</div><div class="eyebrow" style="margin-top:5px">App v2026.12.05-2</div></div><div class="identity"><small>Signed in as</small><b id="who"></b></div></div></header>
+<header id="hdr" style="display:none"><div class="head"><div><div class="eyebrow">2026/27</div><h1>Premier League<br>Predictions</h1><div class="sub">3 exact · 1 correct outcome · just for fun</div><div class="eyebrow" id="plp-header-release" style="margin-top:5px"></div></div><div class="identity"><small>Signed in as</small><b id="who"></b></div></div></header>
 <main id="main"><div class="loading" id="plp-startup-loading" role="status">Loading…</div></main>
 <nav id="nav" class="nav" style="display:none">
 <button data-v="home" class="active"><i>⌂</i>Home</button><button data-v="predict"><i>✍️</i>Predict</button><button data-v="table"><i>🏆</i>Table</button><button data-v="stats"><i>📊</i>Stats</button><button data-v="ai"><i>🤖</i>AI</button><button data-v="chat"><i>💬</i>Chat</button><button data-v="more"><i>☰</i>More</button>
@@ -60,6 +60,8 @@ async function requestAuthEmail(reset){if(authRequestInFlight||Date.now()<authEm
 // Shared authenticated client for Results; avoids competing login sessions.
 window.plpSupabase=sb;
 const main=document.getElementById('main'),hdr=document.getElementById('hdr'),nav=document.getElementById('nav');
+const appRelease=document.querySelector('meta[name="plp-release"]')?.content||'unknown';
+document.getElementById('plp-header-release').textContent='App v'+appRelease;
 const UK='Europe/London',PENDING='plp_join';
 let coreReady=false,extraReady={more:false,chat:false},extraTasks={},coreLoadTask=null;
 let session=null,membership=null,league=null,fixtures=[],members=[],profiles={},standings=[],submission=[],invites=[],notices=[],chat=[],history=[],historyLoaded=false,statsData=null,statsLoaded=false,verificationQueue=[],selectedPredictionMatchweek=null,view='home',authMode='signin',recoveryMode=false,deepOpen=null;
@@ -133,7 +135,7 @@ async function auth(){
  hdr.style.display='none';nav.style.display='none';
  const code=(localStorage.getItem(PENDING)||'').trim();let info=null;if(code){const{data}=await sb.rpc('preview_invite',{p_code:code});info=data?.[0]}
  if(code&&info?.is_valid)authMode='join';
- main.innerHTML=`<div class="auth"><div class="card"><h2>⚽ Premier League Predictions</h2><div class="tiny">App v2026.12.05-2</div><p class="notice"><b>Just for fun and bragging rights only.</b> No money, wagering or gambling.</p>${info?`<div class="invite"><div class="tiny">JOIN CODE</div><div class="code">${esc(code)}</div><div class="notice">${esc(info.league_name)} · join by ${fmt(info.join_deadline)}</div></div>`:''}<div class="authTabs"><button id="tabSign" class="${authMode==='signin'?'active':''}">Already a player</button><button id="tabJoin" class="${authMode==='join'?'active':''}">New player</button></div><div id="authbody"></div></div></div>`;
+ main.innerHTML=`<div class="auth"><div class="card"><h2>⚽ Premier League Predictions</h2><div class="tiny">App v${esc(appRelease)}</div><p class="notice"><b>Just for fun and bragging rights only.</b> No money, wagering or gambling.</p>${info?`<div class="invite"><div class="tiny">JOIN CODE</div><div class="code">${esc(code)}</div><div class="notice">${esc(info.league_name)} · join by ${fmt(info.join_deadline)}</div></div>`:''}<div class="authTabs"><button id="tabSign" class="${authMode==='signin'?'active':''}">Already a player</button><button id="tabJoin" class="${authMode==='join'?'active':''}">New player</button></div><div id="authbody"></div></div></div>`;
  document.getElementById('tabSign').onclick=()=>{authMode='signin';auth()};document.getElementById('tabJoin').onclick=()=>{authMode='join';auth()};renderAuthBody(info,code);
 }
 function renderAuthBody(info,code){const el=document.getElementById('authbody');if(authMode==='signin'){
