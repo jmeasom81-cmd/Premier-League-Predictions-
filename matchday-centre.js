@@ -759,7 +759,7 @@ async function mc3Render(force=false,providerForce=false){
     }
 
     if(!rows.length){
-      body.innerHTML='<div class="mc3Empty"><b>Nothing is locked or live right now.</b><br>Match Centre appears from the four-hour prediction deadline through the live match and recent final result.</div>';
+      body.innerHTML='<div class="mc3Empty"><b>Nothing is locked or live right now.</b><br>Match Centre appears from the prediction deadline (15 minutes before kickoff) through the live match and recent final result.</div>';
       return;
     }
 

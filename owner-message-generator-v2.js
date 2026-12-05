@@ -1316,7 +1316,7 @@ async function mgOpen(){
         <div class="mgPreDayWrap" style="display:none"><div class="mgLabel">Upcoming matchday</div><select class="mgSelect" data-mg-preday><option value="">Loading dates…</option></select></div>
         <div class="mgDayWrap"><div class="mgLabel">Day</div><select class="mgSelect" data-mg-day><option value="">Loading…</option></select></div>
         <div class="mgMatchWrap" style="display:none"><div class="mgLabel">Match</div><select class="mgSelect" data-mg-match><option value="">Choose a day first</option></select></div>
-        <div class="mgPreMatchWrap" style="display:none"><div class="mgLabel">Locked fixture</div><select class="mgSelect" data-mg-prematch><option value="">Loading…</option></select><div class="mgHint">Pre-match analysis uses sealed predictions after the 4-hour lock and before kickoff.</div></div>
+        <div class="mgPreMatchWrap" style="display:none"><div class="mgLabel">Locked fixture</div><select class="mgSelect" data-mg-prematch><option value="">Loading…</option></select><div class="mgHint">Pre-match analysis uses sealed predictions after the 15-minute-before-kickoff lock and before kickoff.</div></div>
       </div>
 
       <div class="mgPanel">
