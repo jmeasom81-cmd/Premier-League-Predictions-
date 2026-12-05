@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#241153">
+<!-- Update the release label and versioned URLs of modified modules on each release. -->
+<meta name="plp-release" content="2026.12.05-2">
 <meta name="description" content="Private Premier League score predictions league for friends.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Premier League Predictions</title>
@@ -26,7 +28,7 @@
 </head>
 <body>
 <div class="app">
-<header id="hdr" style="display:none"><div class="head"><div><div class="eyebrow">2026/27</div><h1>Premier League<br>Predictions</h1><div class="sub">3 exact · 1 correct outcome · just for fun</div></div><div class="identity"><small>Signed in as</small><b id="who"></b></div></div></header>
+<header id="hdr" style="display:none"><div class="head"><div><div class="eyebrow">2026/27</div><h1>Premier League<br>Predictions</h1><div class="sub">3 exact · 1 correct outcome · just for fun</div><div class="eyebrow" style="margin-top:5px">App v2026.12.05-2</div></div><div class="identity"><small>Signed in as</small><b id="who"></b></div></div></header>
 <main id="main"><div class="loading" id="plp-startup-loading" role="status">Loading…</div></main>
 <nav id="nav" class="nav" style="display:none">
 <button data-v="home" class="active"><i>⌂</i>Home</button><button data-v="predict"><i>✍️</i>Predict</button><button data-v="table"><i>🏆</i>Table</button><button data-v="stats"><i>📊</i>Stats</button><button data-v="ai"><i>🤖</i>AI</button><button data-v="chat"><i>💬</i>Chat</button><button data-v="more"><i>☰</i>More</button>
@@ -80,7 +82,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.
 let enhancementsStarted=false;
 async function startEnhancements(){
  if(enhancementsStarted)return;enhancementsStarted=true;
- for(const path of ["./visitor-access.js?boot=20261202b","./home-focus.js?v=6&boot=20261202b","./owner-player-preview.js?v=2&boot=20261202b","./league-feed-v3.js?v=5&boot=20261202b","./season-forecast-v13.js?boot=20261202b","./personal-prediction-countdown-v2.js?boot=20261202b","./prediction-coach.js?v=3&boot=20261202b","./club-background.js?boot=20261202b","./tab-backgrounds.js?boot=20261202b","./outstanding-predictions-admin.js?v=2&boot=20261202b","./late-entry-rescue.js?v=1&boot=20261202b","./direct-messages.js?v=2&boot=20261202b","./football-background-refresh.js","./live-updates-scroll.js?boot=20261202b","./results-hub.js?v=2&boot=20261202b","./results-smooth-detail.js?v=2&boot=20261202b","./results-collapse.js","./league-journey-stats.js?boot=20261202b","./stats-evidence.js?boot=20261202b","./stats-clarity.js?boot=20261202b","./stats-drama.js?boot=20261202b","./stats-focus.js?v=11&boot=20261202b","./nil-nil-stats.js?v=1&boot=20261202b","./team-player-stats.js?v=4&boot=20261202b","./stats-rich-league.js?boot=20261202b","./league-rankings.js?boot=20261202b","./daily-whatsapp-recap.js?v=8&boot=20261202b","./matchday-centre.js?v=8&boot=20261202b","./personal-honours.js?v=6&boot=20261202b","./owner-live-score-control.js?v=1&boot=20261202b","./owner-end-match.js?v=1&boot=20261202b","./live-score-photos.js?v=2&boot=20261202b","./live-vidiprinter.js?v=4&boot=20261202b","./completed-match-centre.js?v=2&boot=20261202b","./owner-message-generator-v2.js?v=8&boot=20261202b","./ui-cleanup.js?v=4"]){
+ for(const path of ["./visitor-access.js?boot=20261202b","./home-focus.js?v=6&boot=20261202b","./owner-player-preview.js?v=2&boot=20261202b","./league-feed-v3.js?v=5&boot=20261202b","./season-forecast-v13.js?boot=20261202b","./personal-prediction-countdown-v2.js?boot=20261202b","./prediction-coach.js?v=3&boot=20261202b","./club-background.js?boot=20261202b","./tab-backgrounds.js?boot=20261202b","./outstanding-predictions-admin.js?v=2&boot=20261202b","./late-entry-rescue.js?v=1&boot=20261202b","./direct-messages.js?v=2&boot=20261202b","./football-background-refresh.js","./live-updates-scroll.js?boot=20261202b","./results-hub.js?v=2&boot=20261202b","./results-smooth-detail.js?v=2&boot=20261202b","./results-collapse.js","./league-journey-stats.js?boot=20261202b","./stats-evidence.js?boot=20261202b","./stats-clarity.js?boot=20261202b","./stats-drama.js?boot=20261202b","./stats-focus.js?v=11&boot=20261202b","./nil-nil-stats.js?v=1&boot=20261202b","./team-player-stats.js?v=4&boot=20261202b","./stats-rich-league.js?boot=20261202b","./league-rankings.js?boot=20261202b","./daily-whatsapp-recap.js?v=8&boot=20261202b","./matchday-centre.js?v=9&boot=20261205b","./personal-honours.js?v=6&boot=20261202b","./owner-live-score-control.js?v=1&boot=20261202b","./owner-end-match.js?v=1&boot=20261202b","./live-score-photos.js?v=2&boot=20261202b","./live-vidiprinter.js?v=4&boot=20261202b","./completed-match-centre.js?v=2&boot=20261202b","./owner-message-generator-v2.js?v=9&boot=20261205b","./ui-cleanup.js?v=4"]){
   try{await import(path)}catch(e){console.warn('Optional league module:',path,e)}
  }
 }
@@ -131,7 +133,7 @@ async function auth(){
  hdr.style.display='none';nav.style.display='none';
  const code=(localStorage.getItem(PENDING)||'').trim();let info=null;if(code){const{data}=await sb.rpc('preview_invite',{p_code:code});info=data?.[0]}
  if(code&&info?.is_valid)authMode='join';
- main.innerHTML=`<div class="auth"><div class="card"><h2>⚽ Premier League Predictions</h2><p class="notice"><b>Just for fun and bragging rights only.</b> No money, wagering or gambling.</p>${info?`<div class="invite"><div class="tiny">JOIN CODE</div><div class="code">${esc(code)}</div><div class="notice">${esc(info.league_name)} · join by ${fmt(info.join_deadline)}</div></div>`:''}<div class="authTabs"><button id="tabSign" class="${authMode==='signin'?'active':''}">Already a player</button><button id="tabJoin" class="${authMode==='join'?'active':''}">New player</button></div><div id="authbody"></div></div></div>`;
+ main.innerHTML=`<div class="auth"><div class="card"><h2>⚽ Premier League Predictions</h2><div class="tiny">App v2026.12.05-2</div><p class="notice"><b>Just for fun and bragging rights only.</b> No money, wagering or gambling.</p>${info?`<div class="invite"><div class="tiny">JOIN CODE</div><div class="code">${esc(code)}</div><div class="notice">${esc(info.league_name)} · join by ${fmt(info.join_deadline)}</div></div>`:''}<div class="authTabs"><button id="tabSign" class="${authMode==='signin'?'active':''}">Already a player</button><button id="tabJoin" class="${authMode==='join'?'active':''}">New player</button></div><div id="authbody"></div></div></div>`;
  document.getElementById('tabSign').onclick=()=>{authMode='signin';auth()};document.getElementById('tabJoin').onclick=()=>{authMode='join';auth()};renderAuthBody(info,code);
 }
 function renderAuthBody(info,code){const el=document.getElementById('authbody');if(authMode==='signin'){
