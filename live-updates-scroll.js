@@ -1054,46 +1054,29 @@ async function renderLiveOverlay(force=false){
   }
 }
 
+// Keep every Live entry point on the current Match Centre, including links
+// clicked while the optional modules are still being loaded. Never silently
+// fall back to the obsolete read-only screen.
 async function openLiveCentre(){
-  addUxCss();
-
-  let overlay=document.querySelector('.lcOverlay');
-  if(overlay) overlay.remove();
-
-  const nav=document.getElementById('nav');
-  livePreviousActive=nav?.querySelector('button.active')||null;
-
-  if(nav){
-    for(const b of nav.querySelectorAll('button')) b.classList.remove('active');
-    nav.querySelector('.plpLiveNav')?.classList.add('active');
+  try{
+    if(typeof window.openPLPMatchCentre!=='function'){
+      await import('./matchday-centre.js?v=10&boot=20261205c');
+    }
+    await import('./owner-live-score-control.js?v=1&boot=20261205b');
+    // Final-result control is optional; its failure must not prevent live edits.
+    import('./owner-end-match.js?v=1&boot=20261205b').catch(e=>console.warn('End Match module unavailable:',e));
+    if(typeof window.openPLPMatchCentre!=='function')throw new Error('Match Centre did not initialise');
+    return await window.openPLPMatchCentre();
+  }catch(e){
+    console.warn('Current Match Centre unavailable:',e);
+    alert('Match Centre could not open. Please reload the app and try again. Your predictions and official results are unaffected.');
   }
-
-  document.querySelector('.rhOverlay')?.remove();
-
-  overlay=document.createElement('div');
-  overlay.className='lcOverlay';
-  overlay.innerHTML=`<div class="lcShell">
-    <div class="lcHead">
-      <div class="lcHeadTop">
-        <div>
-          <div class="lcEyebrow"><span class="lcHeadDot"></span>Live now</div>
-          <div class="lcTitle">Live Prediction Centre</div>
-          <div class="lcSub">Current scores · your pick · provisional points · league progress</div>
-        </div>
-        <button class="lcClose" type="button">✕</button>
-      </div>
-    </div>
-    <div class="lcBody"><div class="lcLoading">Loading live scores…</div></div>
-  </div>`;
-
-  overlay.querySelector('.lcClose').onclick=closeLiveCentre;
-  document.body.appendChild(overlay);
-  document.body.style.overflow='hidden';
-
-  await renderLiveOverlay(true);
 }
 
 function closeLiveCentre(){
+  if(document.querySelector('.mc3Overlay')&&typeof window.closePLPMatchCentre==='function'){
+    return window.closePLPMatchCentre();
+  }
   document.querySelector('.lcOverlay')?.remove();
   document.body.style.overflow='';
 

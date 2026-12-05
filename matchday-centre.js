@@ -179,7 +179,9 @@ function mc3Css(){
     @media(max-width:520px){
       #nav.mcNavReady button{font-size:6.1px!important}
       #nav.mcNavReady button i{font-size:15px!important}
-      .mc3Body{padding:10px}.mc3Title{font-size:22px}.mc3Team{font-size:12px}.mc3Score{font-size:28px}
+      .mc3Body{padding:10px}.mc3Title{font-size:22px}.mc3Team{font-size:12px;min-width:0;overflow-wrap:anywhere}.mc3Score{font-size:28px}
+      .mc3Fresh{flex-wrap:wrap}.mc3Fresh>div{min-width:0}.mc3Fresh>div:last-child{justify-content:flex-start!important}
+      .mc3Fixture{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
       .mc3Table td{font-size:9.5px}.mc3TeamCell{max-width:130px}
     }
   `;
@@ -345,7 +347,7 @@ async function mc3Fetch(force=false,providerForce=false){
       ),
       mc3Timeout(
         mc3Sb.rpc('get_manual_live_scores',{p_league_id:mc3LeagueId}),
-        2200,
+        5000,
         'Owner live scores'
       )
     ]);
@@ -373,9 +375,13 @@ async function mc3Fetch(force=false,providerForce=false){
 
     const history=mc3AddAi(histRes.data||[],ctx.ai_picks||[]);
     const rows=mc3BuildRows(feed,history);
-    const manual=manualSet.status==='fulfilled'&&!manualSet.value.error
-      ?(manualSet.value.data||{is_owner:false,overrides:[],eligible:[]})
+    // A failed permission check is not the same as a non-owner response.
+    // Do not grant access using a guessed or stale role; make retry visible.
+    const manualAvailable=manualSet.status==='fulfilled'&&!manualSet.value.error&&!!manualSet.value.data;
+    const manual=manualAvailable
+      ?manualSet.value.data
       :{is_owner:false,overrides:[],eligible:[]};
+    if(!manualAvailable)console.warn('Owner live score permissions unavailable:',manualSet.status==='rejected'?manualSet.reason:manualSet.value?.error);
     const byFixture=new Map(rows.map(row=>[String(row.appFixture?.fixture_id||row.app_fixture_id||''),row]));
     for(const edit of manual.overrides||[]){
       const row=byFixture.get(String(edit.fixture_id));
@@ -388,7 +394,7 @@ async function mc3Fetch(force=false,providerForce=false){
     }
 
     mc3Data={
-      feed,history,rows,manual,
+      feed,history,rows,manual,manualAvailable,
       standings:ctx.standings||[],
       current_user_id:ctx.current_user_id||mc3UserId,
       fetched_at:feed.fetched_at||new Date().toISOString()
@@ -484,7 +490,7 @@ function mc3MeaningfulSignature(d){
   ].join(':')).join('|');
 
   const ownerMatches=(d?.manual?.eligible||[]).map(x=>x.fixture_id).join('|');
-  return rows+'||'+table+'||'+Boolean(d?.manual?.is_owner)+'||'+ownerMatches;
+  return rows+'||'+table+'||'+Boolean(d?.manual?.is_owner)+'||'+ownerMatches+'||'+Boolean(d?.manualAvailable);
 }
 
 function mc3UpdateLiveLabels(d){
@@ -703,7 +709,10 @@ function mc3ProviderBar(d){
         ?'<button type="button" class="mc3Refresh" data-plp-owner-live-open style="background:#4b269d;color:#fff">✏️ Update live score</button>':''}
       <button type="button" class="mc3Refresh" data-mc3-refresh>↻ Refresh</button>
     </div>
-  </div>`;
+  </div>${d?.manualAvailable===false
+    ?'<div class="mc3Warn">Live-score editing permissions could not be checked. Tap Refresh to retry.</div>'
+    :d?.manual?.is_owner===true&&!(d.manual.eligible||[]).length
+      ?'<div class="mc3Warn">Owner signed in · No match is currently eligible for a manual live-score update.</div>':''}`;
 }
 
 function mc3Header(rows){
@@ -857,6 +866,7 @@ async function mc3Open(){
           <div class="mc3Eyebrow"><span class="mc3Dot"></span>Match Centre</div>
           <div class="mc3Title">Match Centre</div>
           <div class="mc3Sub">Locked picks · live scores · as-it-stands table</div>
+          <div style="font-size:9px;opacity:.65;margin-top:4px">App v${mc3Esc(document.querySelector('meta[name="plp-release"]')?.content||'')}</div>
         </div>
         <button class="mc3Close" type="button">✕</button>
       </div>
@@ -943,6 +953,7 @@ function mc3Schedule(){
 
 mc3Css();
 window.openPLPMatchCentre=mc3Open;
+window.openPLPLiveCentre=mc3Open;
 window.getPLPManualLiveContext=()=>({manual:mc3Data?.manual||null,rows:(mc3Data?.rows||[]).map(x=>({
   fixture_id:x.appFixture?.fixture_id||x.app_fixture_id||null,
   home_score:x.home_score,away_score:x.away_score,
