@@ -6,7 +6,7 @@ const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const array=x=>Array.isArray(x)?x:[];
 const clock=x=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}).format(new Date(x));
 const ukDay=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v=k=>p.find(x=>x.type===k).value;return v('year')+'-'+v('month')+'-'+v('day')};
-const appLink=()=>location.origin+location.pathname+'?late=1';
+const appLink=()=>'https://premier-league-predictions-ten.vercel.app/';
 
 function styles(){
  if(document.getElementById('lr-style'))return;

@@ -395,7 +395,7 @@ function redraw(d){
   }
   if(btn.dataset.phAward){selectedAwardId=btn.dataset.phAward;redraw(d);return}
   if(btn.dataset.phLink){
-    const url=location.origin+location.pathname+'?open='+encodeURIComponent(btn.dataset.phLink);
+    const url='https://premier-league-predictions-ten.vercel.app/';
     if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>alert('WhatsApp link copied.')).catch(()=>prompt('Copy link:',url));
     else prompt('Copy link:',url);
   }

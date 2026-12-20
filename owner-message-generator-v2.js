@@ -6,11 +6,8 @@ import { plpSupabase as mgSb } from './plp-client.js?v=1';
 
 
 // Deep links use the same origin players are already signed into (GitHub Pages or Vercel).
-const MG_APP=location.origin+location.pathname;
-function mgDestination(s,fallback){
-  const chosen=s.linkTarget&&s.linkTarget!=='auto'?s.linkTarget:fallback;
-  return MG_APP+'?open='+encodeURIComponent(chosen);
-}
+const MG_APP='https://premier-league-predictions-ten.vercel.app/';
+function mgDestination(){return MG_APP}
 
 let mgCtx=null;
 let mgData=null;
@@ -1070,11 +1067,12 @@ async function mgWhatsApp(){
   const text=document.querySelector('.mgText')?.value?.trim();
   if(!text)return;
   const title=document.querySelector('.mgTitleInput')?.value?.trim()||mgLastTitle||'League update';
+  const publish=window.confirm('Also publish this edited message to the public league Notice Board?');
   // Open a blank tab synchronously so browsers don't block WhatsApp after
   // the asynchronous Home save. Never claim WhatsApp itself was sent.
   const opened=window.open('about:blank','_blank');
   if(opened)opened.opener=null;
-  try{
+  if(publish)try{
     const c=await mgContext();
     const {error}=await mgSb.rpc('publish_owner_home_announcement',{
       p_league_id:c.leagueId,p_title:title,p_body:text,p_source_type:'owner_generator'
@@ -1375,17 +1373,7 @@ async function mgOpen(){
           <label class="mgToggle"><input type="checkbox" data-mg-extra="random" checked> Add random stat</label>
           <label class="mgToggle"><input type="checkbox" data-mg-extra="link" checked> Add app link</label>
         </div>
-        <div class="mgLabel">WhatsApp link destination</div>
-        <select class="mgSelect" data-mg-link-target>
-          <option value="auto">Smart destination based on the message</option>
-          <option value="home">Personal homepage</option>
-          <option value="match">Live Match Centre</option>
-          <option value="trophies">My Trophy Cabinet</option>
-          <option value="weekly">My Weekly Story</option>
-          <option value="league">League Trophy Cabinet (all players)</option>
-          <option value="hall">Trophy Hall of Fame</option>
-          <option value="predict">Make predictions</option>
-        </select>
+        <div class="mgFoot">Shared app links always open Home.</div>
 
       </div>
 
@@ -1405,10 +1393,10 @@ async function mgOpen(){
         <div class="mgActions">
           <button class="mgBtn regen" data-mg-regen>↻ Generate again</button>
           <button class="mgBtn copy" data-mg-copy>Copy</button>
-          <button class="mgBtn wa" data-mg-wa>📲 WhatsApp + Home</button>
+          <button class="mgBtn wa" data-mg-wa>📲 Share to WhatsApp</button>
           <button class="mgBtn home" data-mg-home>🏠 Publish to Home</button>
         </div>
-        <div class="mgFoot">WhatsApp + Home publishes your exact edited message to the league feed, then opens WhatsApp to share it. Published reports remain available in the message history until removed.</div>
+        <div class="mgFoot">WhatsApp opens a draft. You will be asked whether to publish the exact edited message on the Notice Board first.</div>
       </div>
     </div>
   </div>`;

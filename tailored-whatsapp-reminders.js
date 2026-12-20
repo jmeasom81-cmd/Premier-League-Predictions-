@@ -9,7 +9,7 @@ const twrSb=createClient(
   'sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8'
 );
 
-const TWR_APP='https://jmeasom81-cmd.github.io/Premier-League-Predictions-/';
+const TWR_APP='https://premier-league-predictions-ten.vercel.app/';
 let twrCtx=null,twrData=null,twrBusy=false,twrStyle='friendly',twrObserverTimer=null;
 
 const twrEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({

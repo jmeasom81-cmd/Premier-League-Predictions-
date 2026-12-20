@@ -1,4 +1,4 @@
-// Private owner <-> player direct inbox. Messages are private server-side, not league chat.
+// Private active-member direct inbox. Messages are private server-side, not league chat.
 import { plpSupabase as dmSb } from './plp-client.js?v=1';
 
 let dmCtx=null,dmUserId=null,dmInbox=null,dmUpdatedAt=0,dmLoading=false,dmOverlay=null,dmPeer=null,dmThread=null,dmThreadVersion='',dmSending=false,dmTimer=null,dmSearchText='';
@@ -92,6 +92,7 @@ function dmHomeActive(){return !!document.querySelector('#nav button[data-v="hom
 function dmRenderHome(){
  const main=document.getElementById('main');
  if(!main||!dmInbox)return;
+ if(window.plpSocialEnabled){main.querySelector('#dm-home-card')?.remove();document.querySelector('.dmNavDot')?.remove();return}
  const nav=document.querySelector('#nav button[data-v="home"]');
  if(nav){
   nav.style.position='relative';
@@ -124,15 +125,14 @@ function dmRenderContacts(){
  body.className='dmList';
  head.innerHTML='<h2>✉️ Private messages</h2><button class="dmClose" data-dm-action="close">✕</button>';
  compose.innerHTML='';
- if(dmInbox?.is_owner){
-  body.innerHTML='<p class="dmDescription">Choose a player. Messages are private to you and that person.</p>'+
+ if(dmInbox){
+  body.innerHTML='<p class="dmDescription">Choose any league player. Only the two of you can read the conversation.</p>'+
    '<input class="dmFind" id="dm-find" type="search" placeholder="Find a player (e.g. Jack or Connail)…" value="'+dmEsc(dmSearchText)+'">'+
    '<div id="dm-contacts"></div>';
   dmDrawRoster();
   body.querySelector('#dm-find')?.focus();
  }else{
-  body.innerHTML='<p class="dmDescription">Your conversation with James is private.</p>'+
-   '<button class="dmContact" data-dm-open="'+dmEsc(dmInbox?.owner_id||'')+'"><strong>💬 Message James</strong><span>→</span></button>';
+  body.innerHTML='<p class="dmDescription">Your inbox is unavailable. Close and reopen it to retry.</p>';
  }
 }
 function dmDrawRoster(){
@@ -156,9 +156,9 @@ function dmDrawRoster(){
 }
 async function dmOpenPeer(peerId){
  const c=await dmContext();if(!c||!peerId)return;
- const isOwner=Boolean(dmInbox?.is_owner);
- if(!isOwner&&peerId!==dmInbox?.owner_id)return;
- if(isOwner&&!dmArr(dmInbox?.roster).some(x=>x.user_id===peerId))return;
+ if(peerId===c.uid)return;
+ if(!dmInbox)await dmLoad(true);
+ if(!dmArr(dmInbox?.roster).some(x=>x.user_id===peerId)){alert('This player is not available for private messages.');return;}
  dmPeer=peerId;
  const el=dmModal();
  el.querySelector('#dm-modal-head').innerHTML='<button class="dmClose" data-dm-action="back">←</button><h2>💬 Conversation</h2><button class="dmClose" data-dm-action="close">✕</button>';
@@ -178,13 +178,13 @@ async function dmRefreshThread(force=false){
  const el=document.getElementById('dm-modal');if(!el)return;
  const title=el.querySelector('#dm-modal-head h2');
  if(title)title.textContent='💬 '+String(dmThread.peer_name||'Player');
- const messages=dmArr(dmThread.messages),version=messages.map(x=>x.id).join('|');
+ const messages=dmArr(dmThread.messages),version=messages.map(x=>x.id+':'+(x.read_at||'')).join('|');
  const body=el.querySelector('#dm-modal-content');
  if(body&&version!==dmThreadVersion){
   body.className='dmBubbles';
   body.innerHTML=messages.length?messages.map(m=>
    '<div class="dmBubble '+(m.mine?'mine':'')+'">'+dmEsc(m.body)+
-    '<div class="dmStamp">'+dmTime(m.created_at)+(m.mine&&m.read_at?' · Read':'')+'</div></div>'
+    '<div class="dmStamp">'+dmTime(m.created_at)+(m.mine&&m.read_at?' · Read':'')+'</div><div data-social-kind="dm" data-social-key="'+dmEsc(m.id)+'"></div></div>'
   ).join(''):'<p class="dmDescription">No messages yet. Say hello!</p>';
   body.scrollTop=body.scrollHeight;
   dmThreadVersion=version;
@@ -196,7 +196,7 @@ async function dmRefreshThread(force=false){
   '<button class="dmBtn" data-dm-action="send">Send</button></div>'+
   '<p class="dmDescription">🔒 Only you and '+dmEsc(dmThread.peer_name||'this player')+' can see these messages.</p>';
  }
- await dmLoad(true);
+ await dmLoad(true);window.plpRefreshNotifications?.();
 }
 function dmShowError(text){
  const el=document.getElementById('dm-error');
@@ -226,12 +226,13 @@ async function dmHandleClick(e){
  const action=b.dataset.dmAction;
  if(action==='close'){document.getElementById('dm-modal')?.remove();dmPeer=null;return}
  if(action==='back'){dmOpenContacts();return}
- if(action==='inbox'){await dmLoad(true);dmOpenContacts();if(!dmInbox?.is_owner&&dmInbox?.owner_id)await dmOpenPeer(dmInbox.owner_id);return}
+ if(action==='inbox'){await dmLoad(true);dmOpenContacts();return}
  if(action==='send')await dmSend();
 }
 function dmOnInput(e){
  if(e.target?.id==='dm-find'){dmSearchText=e.target.value;dmDrawRoster()}
 }
+window.openPLPDirectMessages=async peer=>{await dmLoad(true);if(peer)await dmOpenPeer(String(peer));else dmOpenContacts()};
 dmCss();
 document.addEventListener('click',e=>{dmHandleClick(e).catch(err=>console.warn('Direct messages:',err))});
 document.addEventListener('input',dmOnInput);

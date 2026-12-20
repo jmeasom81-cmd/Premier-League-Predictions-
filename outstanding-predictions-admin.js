@@ -259,7 +259,7 @@ function opGroupMessage(onlyOutstanding) {
       open.length?'⏰ Next lock: '+opLong(open[0].prediction_lock_at):'',
       '','✅ Already completed yours? Nice one — nothing else to do.',
       '⏳ Still have picks outstanding? Please get them submitted before their individual lock times.',
-      '','📲 '+window.location.origin+window.location.pathname].filter(Boolean).join('\n');
+      '','📲 '+'https://premier-league-predictions-ten.vercel.app/'].filter(Boolean).join('\n');
   }
   if(!missing.length)return '✅ All available predictions are completed for '+opCurrentLabel()+'. No outstanding reminder needed.';
   return ['⏳ *Outstanding predictions — '+opCurrentLabel()+'*','',
@@ -267,7 +267,7 @@ function opGroupMessage(onlyOutstanding) {
     ...missing.map(p=>'• '+p.display_name+' — *'+p.missing_open+' missing*'+(p.next_lock?' · next deadline '+opLong(p.next_lock):'')),
     '','⏰ These are the next individual deadlines. Different fixtures may lock at different times.',
     '✅ Already completed everything? You are not on this list.',
-    '','📲 '+window.location.origin+window.location.pathname].join('\n');
+    '','📲 '+'https://premier-league-predictions-ten.vercel.app/'].join('\n');
 }
 function opPersonalMessage(p) {
   if(!p||p.missing_open<=0)return 'No open predictions outstanding.';
@@ -276,7 +276,7 @@ function opPersonalMessage(p) {
     ' prediction'+(p.missing_open===1?'':'s')+' outstanding* for '+opCurrentLabel()+'.','',
     ...opArr(p.missing_fixtures).map(f=>'• '+f.home_team+' v '+f.away_team+' — locks '+opLong(f.prediction_lock_at)),
     '','If a game locks before you predict it, you miss the chance to score points.',
-    '','📲 '+window.location.origin+window.location.pathname];
+    '','📲 '+'https://premier-league-predictions-ten.vercel.app/'];
   return lines.join('\n');
 }
 function opMessage(kind,id) {
@@ -333,7 +333,12 @@ async function opShare(kind,id) {
   const player=opArr(opState.report?.players).find(p=>p.user_id===id);
   if(kind==='individual'&&(!player||!player.missing_open)){if(tab)tab.close();opToast('That player has now completed their picks.');return;}
   if(kind==='outstanding'&&!opArr(opState.report?.players).some(p=>p.missing_open>0)){if(tab)tab.close();opToast('Everyone has completed their open picks.');return;}
-  const url='https://api.whatsapp.com/send?text='+encodeURIComponent(opMessage(kind,id));
+  const message=opMessage(kind,id);
+  if(kind!=='individual'&&window.confirm('Also publish this reminder to the public league Notice Board?')){
+    const {error}=await opSb.rpc('publish_owner_home_announcement',{p_league_id:opState.leagueId||window.plpLeagueContext?.leagueId,p_title:'Prediction reminder',p_body:message,p_source_type:'owner_generator'});
+    if(error)opToast('Notice Board not updated: '+error.message);
+  }
+  const url='https://api.whatsapp.com/send?text='+encodeURIComponent(message);
   if(tab){tab.location.href=url;}else{window.location.href=url;}
 }
 async function opCopy(kind,id) {
@@ -369,3 +374,4 @@ async function opOpen(){
   }
 }
 window.outstandingOpen=opOpen;
+

@@ -216,7 +216,7 @@ function cmcRender(row){
       <div class="cmcPeople">
         ${renderPredictionOutcomes(people,p=>`
           <div class="cmcPerson">
-            <div class="cmcName">${cmcEsc(p.badge||'⚽')} ${cmcEsc(p.team_name||p.display_name||'Player')}
+            <div class="cmcName"><button type="button" class="plpTeamName" data-plp-team="${cmcEsc(p.user_id||p.entrant_id||'')}">${cmcEsc(p.badge||'⚽')} ${cmcEsc(p.team_name||p.display_name||'Player')}</button>
               <small>${cmcEsc(p.display_name||'')}</small>
             </div>
             <div class="cmcPick">${cmcEsc(p.home_score)}–${cmcEsc(p.away_score)}</div>
@@ -256,7 +256,7 @@ async function cmcOpenCompleted(fixtureId){
 
   try{
     const row=await cmcLoadFixture(fixtureId);
-    ov.querySelector('.cmcBody').innerHTML=cmcRender(row);
+    ov.querySelector('.cmcBody').innerHTML=cmcRender(row)+'<div data-social-kind="fixture" data-social-key="'+cmcEsc(fixtureId)+'"></div>';
   }catch(e){
     ov.querySelector('.cmcBody').innerHTML=`<div class="cmcError"><b>Couldn’t open this result.</b><br>${cmcEsc(e.message||String(e))}</div>`;
   }
@@ -268,3 +268,4 @@ window.openPLPMatchCentre = function(fixtureId){
 };
 
 window.openPLPCompletedMatch = cmcOpenCompleted;
+

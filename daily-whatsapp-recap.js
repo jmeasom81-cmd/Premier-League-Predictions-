@@ -3,7 +3,7 @@ import { plpSupabase as drSb } from './plp-client.js?v=1';
 
 
 
-const DR_APP='https://jmeasom81-cmd.github.io/Premier-League-Predictions-/';
+const DR_APP='https://premier-league-predictions-ten.vercel.app/';
 let drOwner=false,drLeagueId=null,drLeagueName='',drData=null,drStyle='friendly',drInjectTimer=null,drInitBusy=false;
 
 const drEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({
@@ -82,17 +82,18 @@ async function drRender(day=null){
       <div class="drPanel"><div class="drPanelHead"><h2>League movement</h2><span>Before day → after day</span></div>${drMoversHtml(d)}</div>
       <div class="drPanel"><div class="drPanelHead"><h2>Today's results</h2><span>${fixtures} matches</span></div>${drFixturesHtml(d)}</div>
       <div class="drPanel"><div class="drPanelHead"><h2>Message style</h2><span>Edit afterwards if you want</span></div><div class="drStyles"><button type="button" class="drStyleBtn active" data-dr-style="friendly">🙂 Friendly</button><button type="button" class="drStyleBtn" data-dr-style="short">⚡ Short</button><button type="button" class="drStyleBtn" data-dr-style="banter">😄 League banter</button></div></div>
-      <div class="drPanel"><div class="drPanelHead"><h2>WhatsApp daily recap</h2><span>Ready to edit/send</span></div><textarea class="drText" aria-label="Generated daily WhatsApp recap">${drEsc(drBuildMessage(d,'friendly'))}</textarea><div class="drActions"><button type="button" class="drBtn copy" data-dr-copy>Copy recap</button><button type="button" class="drBtn whatsapp" data-dr-whatsapp>📲 WhatsApp + Home</button></div></div>
+      <div class="drPanel"><div class="drPanelHead"><h2>WhatsApp daily recap</h2><span>Ready to edit/send</span></div><textarea class="drText" aria-label="Generated daily WhatsApp recap">${drEsc(drBuildMessage(d,'friendly'))}</textarea><div class="drActions"><button type="button" class="drBtn copy" data-dr-copy>Copy recap</button><button type="button" class="drBtn whatsapp" data-dr-whatsapp>📲 Share to WhatsApp</button></div></div>
       <div class="drFoot">Nothing is sent automatically. Daily performance uses sealed predictions and completed results for the selected UK calendar day. AI is excluded. You can edit the message before opening WhatsApp.</div>`;
     body.querySelector('[data-dr-day]')?.addEventListener('change',e=>drRender(e.target.value));body.querySelectorAll('[data-dr-style]').forEach(b=>b.addEventListener('click',()=>drApplyStyle(b.dataset.drStyle)));body.querySelector('[data-dr-copy]')?.addEventListener('click',e=>drCopy(body.querySelector('.drText')?.value||'',e.currentTarget));body.querySelector('[data-dr-whatsapp]')?.addEventListener('click',async()=>{
     const message=body.querySelector('.drText')?.value?.trim();
     if(!message)return;
     const day=body.querySelector('[data-dr-day]')?.value||drTodayUK();
     const title='📣 '+drDateLong(day)+' · Day recap';
+    const publish=window.confirm('Also publish this recap to the public league Notice Board?');
     const opened=window.open('about:blank','_blank');
     if(opened)opened.opener=null;
     const foot=body.querySelector('.drFoot');
-    try{
+    if(publish)try{
       const {error}=await drSb.rpc('publish_owner_home_announcement',{
         p_league_id:drLeagueId,p_title:title,p_body:message,p_source_type:'owner_generator'
       });
@@ -446,10 +447,13 @@ function prRender(){
    prRender();
  });
  el.querySelector('[data-pr-copy]').onclick=e=>drCopy(el.querySelector('[data-pr-message]').value,e.currentTarget);
- el.querySelector('[data-pr-wa]').onclick=()=>{
+ el.querySelector('[data-pr-wa]').onclick=async()=>{
    const msg=el.querySelector('[data-pr-message]').value.trim();if(!msg)return;
+   const publish=window.confirm('Also publish this individual report to the public league Notice Board? Everyone can read it.');
+   const opened=window.open('about:blank','_blank');if(opened)opened.opener=null;
+   if(publish)try{const {error}=await drSb.rpc('publish_owner_home_announcement',{p_league_id:drLeagueId,p_title:'Player performance',p_body:msg,p_source_type:'owner_generator'});if(error)throw error}catch(e){alert('The Notice Board could not be updated: '+(e.message||e))}
    const link='https://wa.me/?text='+encodeURIComponent(msg);
-   const opened=window.open(link,'_blank','noopener');if(!opened)location.href=link;
+   if(opened&&!opened.closed)opened.location.replace(link);else location.href=link;
  };
 }
 async function prRefresh(date,player){

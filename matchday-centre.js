@@ -201,6 +201,9 @@ function mc3Css(){
     .mc3TeamMatchGrid .mc3Pts{white-space:normal;text-align:center}
     .mc3TeamMatchGrid .mc3PointsStatus{max-width:110px}
     .mc3TeamDialog .mc3TableNote{font-size:11px}
+    .mc3TeamActions{display:grid;gap:8px;margin-top:16px}
+    .mc3TeamActions button{border:0;border-radius:12px;padding:13px;background:#4b269d;color:#fff;font-size:14px;font-weight:900;text-align:center;cursor:pointer}
+    .mc3TeamActions button.alt{background:#eee9fb;color:#4b269d}
     .mc3TableNote,.mc3Footer{text-align:center;color:#858293;font-size:8.5px;line-height:1.45;margin-top:8px}
 
     @media(max-width:520px){
@@ -624,7 +627,7 @@ function mc3Game(row){
         <div class="mc3People">
           ${people.length?renderPredictionOutcomes(people,p=>`
             <div class="mc3Person">
-              <div class="mc3PersonName">${mc3Esc(p.badge||'⚽')} ${mc3Esc(p.team_name||p.display_name||'Player')}
+              <div class="mc3PersonName"><button type="button" class="mc3TeamLink" data-mc3-team="${mc3Esc(p.user_id||p.entrant_id||'')}">${mc3Esc(p.badge||'⚽')} ${mc3Esc(p.team_name||p.display_name||'Player')}</button>
                 <small>${p.entrant_type==='ai'?'AI · ':''}${mc3Esc(p.display_name||p.manager_name||'')}</small>
               </div>
               <div class="mc3Pick">${mc3Esc(p.home_score)}–${mc3Esc(p.away_score)}</div>
@@ -635,6 +638,7 @@ function mc3Game(row){
             :'<div class="mc3Person"><div class="mc3PersonName">No predictions recorded</div></div>'}
         </div>
       </details>
+      ${row.appFixture&&['live','syncing','confirming','final'].includes(row.phase)?'<div data-social-kind="fixture" data-social-key="'+mc3Esc(row.appFixture.fixture_id)+'"></div>':''}
     </section>`;
   }catch(e){
     console.warn('Match Centre V3 game card:',e,row);
@@ -751,6 +755,7 @@ function mc3TeamMatchHtml(x){
     <div class="mc3TeamMatchTop"><b>${mc3Esc(f.home_team)} v ${mc3Esc(f.away_team)}</b><span class="mc3Pill ${status.cls}">${mc3Esc(status.label)}</span></div>
     <div class="mc3TeamMatchGrid"><div><small>Prediction</small><strong>${pick}</strong></div>
     <div><small>${group==='final'?'Final score':'Current score'}</small><strong>${score}</strong></div><div>${points}</div></div>
+    ${p&&mc3TeamSelection&&group!=='upcoming'?'<div data-social-kind="prediction" data-social-key="'+mc3Esc(mc3TeamSelection+':'+f.fixture_id)+'"></div>':''}
   </article>`;
 }
 
@@ -760,7 +765,7 @@ function mc3DrawTeam(data,warning=''){
   const body=dialog.querySelector('.mc3TeamDialogBody');
   const {projected}=mc3Projection(data||{});
   const pos=projected.findIndex(x=>String(x.entrant_id)===mc3TeamSelection);
-  const entrant=projected[pos];
+  const entrant=projected[pos]||window.plpTeamDirectory?.find(x=>String(x.entrant_id)===mc3TeamSelection);
   if(entrant){
     dialog.querySelector('h2').textContent=(entrant.badge||'⚽')+' '+(entrant.team_name||entrant.manager_name||'Team');
     dialog.querySelector('p').textContent=(entrant.manager_name||'')+' · '+mc3FmtDay(Date.now());
@@ -772,17 +777,21 @@ function mc3DrawTeam(data,warning=''){
     const items=rows.filter(x=>x.group===group);
     return items.length?`<section class="mc3TeamDaySection"><h3>${label} · ${items.length}</h3>${items.map(mc3TeamMatchHtml).join('')}</section>`:'';
   };
-  const summary=entrant?`<div class="mc3TeamSummary">
+  const liveNow=(data?.rows||[]).some(r=>['live','syncing','confirming'].includes(r.phase));
+  const summary=liveNow&&entrant&&pos>=0?`<div class="mc3TeamSummary">
     <div><b>${pos+1}</b><span>Live position</span></div>
     <div><b>${entrant.projected_points}</b><span>Live total points</span></div>
     <div><b>+${entrant.live_points}</b><span>Provisional points</span></div></div>`:'';
+  const actions='<div class="mc3TeamActions"><button type="button" data-team-season>📊 View season stats</button>'+(
+    entrant&&entrant.entrant_type!=='ai'&&mc3TeamSelection!==String(data?.current_user_id||mc3UserId||window.plpSocialUserId)?'<button type="button" class="alt" data-team-message>✉️ Message this team</button>':'')+'</div>';
   const html=summary+(warning?`<div class="mc3Warn">${mc3Esc(warning)}</div>`:'')+
-    (mc3TeamSnapshot===null?(warning?'':'<div class="mc3Loading">Loading today’s predictions…</div>'):
+    (liveNow?(mc3TeamSnapshot===null?(warning?'':'<div class="mc3Loading">Loading today’s predictions…</div>'):
       `<div class="mc3TableNote">Today: ${todayPts} confirmed · ${todayLive} provisional points</div>`+
       section('live','Live matches')+section('final','Completed matches')+section('upcoming','Upcoming today')+
       (!rows.length?'<div class="mc3Empty">No matches or submitted predictions to show today.</div>':'')+
-      '<div class="mc3TableNote">Upcoming fixtures appear only when a prediction has been submitted. Predictions stay sealed until the existing reveal deadline.</div>');
-  if(body.innerHTML!==html){
+      '<div class="mc3TableNote">Upcoming fixtures appear only when a prediction has been submitted. Predictions stay sealed until the existing reveal deadline.</div>'):'')+actions;
+  if(body.__teamHtml!==html){
+    body.__teamHtml=html;
     const scroll=dialog.scrollTop;
     body.innerHTML=html;
     dialog.scrollTop=scroll;
@@ -792,7 +801,7 @@ function mc3DrawTeam(data,warning=''){
 async function mc3RefreshTeam(data){
   if(!mc3TeamSelection||!document.querySelector('.mc3TeamDialog')?.open)return;
   mc3DrawTeam(data);
-  if(mc3TeamPending)return;
+  if(mc3TeamPending||!(data?.rows||[]).some(r=>['live','syncing','confirming'].includes(r.phase)))return;
   const token=++mc3TeamRefreshToken;
   const entrant=mc3TeamSelection;
   const league=mc3LeagueId;
@@ -822,11 +831,14 @@ function mc3CloseTeam(){
   const dialog=document.querySelector('.mc3TeamDialog');
   if(dialog?.open)dialog.close();
   dialog?.remove();
-  if(id)[...document.querySelectorAll('[data-mc3-team]')].find(b=>b.dataset.mc3Team===id)?.focus({preventScroll:true});
+  if(id)[...document.querySelectorAll('[data-mc3-team],[data-plp-team]')].find(b=>(b.dataset.mc3Team||b.dataset.plpTeam)===id)?.focus({preventScroll:true});
 }
 
-function mc3OpenTeam(id){
-  if(!mc3Data?.standings?.some(x=>String(x.entrant_id)===id))return;
+async function mc3OpenTeam(id){
+  id=String(id||'');
+  if(!id)return;
+  const d=await mc3Fetch(false).catch(()=>mc3Data);
+  if(!d?.standings?.some(x=>String(x.entrant_id)===id)&&!window.plpTeamDirectory?.some(x=>String(x.entrant_id)===id))return;
   mc3CloseTeam();
   mc3TeamSelection=id;
   const dialog=document.createElement('dialog');
@@ -835,10 +847,26 @@ function mc3OpenTeam(id){
   dialog.innerHTML='<header class="mc3TeamDialogHead"><div><h2 id="mc3-team-title">Team performance</h2><p>Today</p></div><button type="button" class="mc3Close" aria-label="Close team performance">✕</button></header><div class="mc3TeamDialogBody"></div>';
   dialog.querySelector('button').onclick=mc3CloseTeam;
   dialog.addEventListener('cancel',e=>{e.preventDefault();mc3CloseTeam()});
-  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mc3CloseTeam()}});
-  document.querySelector('.mc3Overlay')?.appendChild(dialog);
+  dialog.addEventListener('click',e=>{
+    const season=e.target.closest?.('[data-team-season]'),message=e.target.closest?.('[data-team-message]');
+    if(season||message){
+      const target=mc3TeamSelection;
+      mc3CloseTeam();
+      if(document.querySelector('.mc3Overlay'))mc3Close();
+      if(season){
+        document.querySelector('.cmcOverlay .cmcClose')?.click();
+        if(document.querySelector('.rhOverlay'))window.closePLPResults?.();
+        if(document.querySelector('.phOverlay'))window.closePLPTrophies?.();
+        document.querySelector('.prOverlay .prClose')?.click();
+        window.openPLPSeasonStats?.(target);
+      }
+      else window.openPLPDirectMessages?.(target);
+      return;
+    }
+    if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mc3CloseTeam()}});
+  (document.querySelector('.mc3Overlay')||document.body).appendChild(dialog);
   dialog.showModal();
-  mc3RefreshTeam(mc3Data);
+  mc3RefreshTeam(d||mc3Data);
 }
 
 function mc3ProviderBar(d){
@@ -1099,6 +1127,7 @@ async function mc3Sync(force=false){
     if(!d)return;
     mc3EnsureNav(d);
     if(document.querySelector('.mc3Overlay'))await mc3Render(false,false);
+    else if(document.querySelector('.mc3TeamDialog')?.open)mc3RefreshTeam(d);
   }catch(e){
     console.warn('Match Centre V3 sync:',e);
   }
@@ -1124,8 +1153,14 @@ window.refreshPLPMatchCentreAfterScore=async()=>{
  if(document.querySelector('.mc3Overlay'))await mc3Render(true,false);
 };
 window.closePLPMatchCentre=mc3Close;
+window.openPLPTeamProfile=mc3OpenTeam;
 
 window.addEventListener('focus',()=>mc3Sync(true));
+mc3Sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&mc3UserId&&session?.user?.id!==mc3UserId)){
+    mc3CloseTeam();mc3LeagueId=null;mc3UserId=null;mc3Data=null;mc3FetchedAt=0;mc3LastRenderSignature=null;
+  }
+});
 
 const mc3Main=document.getElementById('main');
 if(mc3Main)new MutationObserver(mc3Schedule).observe(mc3Main,{childList:true,subtree:true});
@@ -1145,7 +1180,7 @@ document.addEventListener('click',e=>{
 let mc3LastPassivePoll=0;
 setInterval(()=>{
   const now=Date.now();
-  if(document.querySelector('.mc3Overlay')||now-mc3LastPassivePoll>=30000){
+  if(document.querySelector('.mc3Overlay,.mc3TeamDialog')||now-mc3LastPassivePoll>=30000){
     mc3LastPassivePoll=now;
     mc3Sync(true);
   }

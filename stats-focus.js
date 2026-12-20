@@ -17,6 +17,8 @@ let sfEvidenceAt=0;
 let sfBusy=false;
 let sfTimer=null;
 let sfMode='self';
+let sfSelected=null;
+let sfPendingPlayer=false;
 let sfLeagueSection='overview';
 let sfWasActive=false;
 
@@ -192,7 +194,7 @@ function sfPill(text,kind=''){
 }
 function sfRank(p,value,label=''){
   if(!p)return '';
-  return `<div class="sfRank"><div class="sfRankName"><b>${sfEsc(sfBadge(p))} ${sfEsc(sfName(p))}</b>${p.display_name&&p.display_name!==p.team_name?`<small>${sfEsc(p.display_name)}</small>`:''}</div><div class="sfRankValue">${sfEsc(value)}${label?`<small>${sfEsc(label)}</small>`:''}</div></div>`;
+  return `<div class="sfRank"><div class="sfRankName"><button type="button" class="plpTeamName" data-plp-team="${sfEsc(p.user_id||p.entrant_id||'')}">${sfEsc(sfBadge(p))} ${sfEsc(sfName(p))}</button>${p.display_name&&p.display_name!==p.team_name?`<small>${sfEsc(p.display_name)}</small>`:''}</div><div class="sfRankValue">${sfEsc(value)}${label?`<small>${sfEsc(label)}</small>`:''}</div></div>`;
 }
 function sfCall(label,c,key){
   const calls=sfNum(c?.calls),scored=sfNum(c?.scored),pct=sfNum(c?.scoring_pct);
@@ -450,7 +452,7 @@ function sfMWBind(host,p,e){
  sync();
 }
 
-function sfSelfHtml(p,e){
+function sfSelfHtml(p,e,own=true){
   const mws=p.matchweeks||[];
   const closed=sfNum(sfProfiles?.closed_matchweeks);
   const avg=Number(p.avg_points_per_matchweek||0);
@@ -470,12 +472,12 @@ function sfSelfHtml(p,e){
   const formPills=recentForPills.length?recentForPills.map(x=>`<div class="sfPick ${sfNum(x.points)===3?'exact':sfNum(x.points)===1?'one':''}">${sfNum(x.points)}<small>${sfNum(x.points)===3?'EXACT':sfNum(x.points)===1?'1 PT':'0'}</small></div>`).join(''):'<div class="sfEmpty">Your form line will build as fixtures finish.</div>';
 
   const story=strongest
-    ? `Your strongest calls so far are <b>${sfEsc(strongest[1].toLowerCase())}</b> at ${Math.round(sfNum(strongest[2]?.scoring_pct))}% scoring. You predict <b>${stylePct(st.home)}% home wins</b>, <b>${stylePct(st.draw)}% draws</b> and <b>${stylePct(st.away)}% away wins</b>.`
-    : 'Your prediction style will become clearer as more fixtures are scored.';
+    ? `${own?'Your':'Their'} strongest calls so far are <b>${sfEsc(strongest[1].toLowerCase())}</b> at ${Math.round(sfNum(strongest[2]?.scoring_pct))}% scoring. ${own?'You predict':'They predict'} <b>${stylePct(st.home)}% home wins</b>, <b>${stylePct(st.draw)}% draws</b> and <b>${stylePct(st.away)}% away wins</b>.`
+    : 'Prediction style will become clearer as more fixtures are scored.';
 
   return `
     <div class="sfCard sfHero">
-      <div class="sfHead"><h2>👤 My season</h2><span>${sfEsc(sfName(p))}</span></div>
+      <div class="sfHead"><h2>👤 ${own?'My season':'Season stats'}</h2><span>${sfEsc(sfName(p))}</span></div>
       <div class="sfGrid4">
         ${sfStat(sfOrd(p.current_position),'Position')}
         ${sfStat(p.points??0,'Points')}
@@ -491,7 +493,7 @@ function sfSelfHtml(p,e){
     </div>
 
     <div class="sfCard">
-      <div class="sfHead"><h3>🔥 My form</h3><span>Last five completed picks</span></div>
+      <div class="sfHead"><h3>🔥 ${own?'My form':'Recent form'}</h3><span>Last five completed picks</span></div>
       <div class="sfForm">${formPills}</div>
       <div class="sfGrid3">
         ${sfStat(p.last5_points??0,'Last 5 pts')}
@@ -507,7 +509,7 @@ function sfSelfHtml(p,e){
     </div>
 
     <div class="sfCard">
-      <div class="sfHead"><h3>🎯 My prediction style</h3><span>What you call · how well it lands</span></div>
+      <div class="sfHead"><h3>🎯 ${own?'My prediction style':'Prediction style'}</h3><span>What you call · how well it lands</span></div>
       <div class="sfGrid2">
         ${sfCall('Home wins',calls.home,'home')}
         ${sfCall('Draws',calls.draw,'draw')}
@@ -519,7 +521,7 @@ function sfSelfHtml(p,e){
     </div>
 
     <div class="sfCard">
-      <div class="sfHead"><h3>🏆 My matchweeks</h3><span>${closed} completed ${sfPlural(closed,'round')}</span></div>
+      <div class="sfHead"><h3>🏆 ${own?'My matchweeks':'Matchweeks'}</h3><span>${closed} completed ${sfPlural(closed,'round')}</span></div>
       <div class="sfGrid4">
         ${sfStat(avg.toFixed(1).replace('.0',''),'Avg pts / MW')}
         ${sfStat(best?.points??'–','Best MW',best?`MW${best.matchweek}`:'')}
@@ -530,7 +532,7 @@ function sfSelfHtml(p,e){
     </div>
 
     <div class="sfCard">
-      <div class="sfHead"><h3>🥇 My records</h3><span>Season bests</span></div>
+      <div class="sfHead"><h3>🥇 ${own?'My records':'Records'}</h3><span>Season bests</span></div>
       <div class="sfRows">
         <div class="sfRow"><span><b>Best league position</b><small>Highest point reached this season</small></span><span class="sfValue">${sfOrd(high)}</span></div>
         <div class="sfRow"><span><b>Lowest league position</b><small>Lowest point reached this season</small></span><span class="sfValue">${sfOrd(low)}</span></div>
@@ -1039,7 +1041,7 @@ function sfHideLegacy(header){
 }
 
 function sfTabs(){
-  return `<div class="sfTabs" role="tablist" aria-label="Statistics view"><button class="sfTab ${sfMode==='self'?'active':''}" data-sf-mode="self" role="tab" aria-selected="${sfMode==='self'}">👤 My Stats</button><button class="sfTab ${sfMode==='league'?'active':''}" data-sf-mode="league" role="tab" aria-selected="${sfMode==='league'}">🌍 League Stats</button><button class="sfTab ${sfMode==='teams'?'active':''}" data-sf-mode="teams" role="tab" aria-selected="${sfMode==='teams'}">⚽ PL Clubs</button></div>`;
+  return `<div class="sfTabs" role="tablist" aria-label="Statistics view"><button class="sfTab ${sfMode==='self'?'active':''}" data-sf-mode="self" role="tab" aria-selected="${sfMode==='self'}">👤 My Stats</button><button class="sfTab ${sfMode==='league'?'active':''}" data-sf-mode="league" role="tab" aria-selected="${sfMode==='league'}">🌍 League Stats</button><button class="sfTab ${sfMode==='teams'?'active':''}" data-sf-mode="teams" role="tab" aria-selected="${sfMode==='teams'}">⚽ PL Clubs</button>${sfMode==='player'?'<button class="sfTab active" data-sf-mode="player" role="tab" aria-selected="true">👤 Team stats</button>':''}</div>`;
 }
 
 function sfLeagueSubNav(){
@@ -1076,11 +1078,29 @@ async function sfRender(host){
     }
     await sfLoadCore(false);
     if(!host.isConnected)return;
-    if(sfMode==='self'){
+    if(sfMode==='player'){
+      const selected=sfSelected;
+      const p=(sfProfiles?.players||[]).find(x=>String(x.user_id)===selected);
+      const t=window.plpTeamDirectory?.find(x=>String(x.entrant_id)===selected);
+      const rx='<div data-social-kind="stats" data-social-key="'+sfEsc(selected)+'"></div>';
+      if(!p){
+        if(t?.entrant_type==='ai'){
+          const rank=window.plpTeamDirectory.findIndex(x=>String(x.entrant_id)===selected)+1;
+          host.innerHTML=sfTabs()+'<div class="sfCard sfHero"><div class="sfHead"><h2>🤖 '+sfEsc(t.team_name)+'</h2><span>Season stats</span></div><div class="sfGrid4">'+sfStat(sfOrd(rank),'Position')+sfStat(t.total_points,'Points')+sfStat(t.exact_scores,'Exact scores')+sfStat(t.correct_outcomes,'Correct outcomes')+'</div>'+rx+'</div>';
+        }else host.innerHTML=sfTabs()+'<div class="sfError">Season stats unavailable for this team.</div>';
+        return;
+      }
+      const {data:e,error}=await sfSb.rpc('get_player_stats_evidence',{p_league_id:sfCtx.leagueId,p_user_id:selected});
+      if(!host.isConnected||sfMode!=='player'||sfSelected!==selected)return;
+      host.innerHTML=sfTabs()+sfSelfHtml(p,error?null:e,false)+sfMWHtml(p,error?null:e);
+      host.querySelector('.sfHero')?.insertAdjacentHTML('beforeend',rx);
+      sfMWBind(host,p,error?null:e);
+    }else if(sfMode==='self'){
       const p=sfPlayer();
       if(!p){host.innerHTML=sfTabs()+'<div class="sfError">Couldn’t find your player stats yet.</div>';return}
       const e=await sfLoadSelfEvidence(false).catch(()=>null);
       host.innerHTML=sfTabs()+sfSelfHtml(p,e)+sfMWHtml(p,e);
+      host.querySelector('.sfHero')?.insertAdjacentHTML('beforeend','<div data-social-kind="stats" data-social-key="'+sfEsc(p.user_id)+'"></div>');
       sfMWBind(host,p,e);
       // Quietly prepare the heavier league analysis while the user reads My Stats.
       sfLoadLeagueEvidence(false).catch(()=>{});
@@ -1102,7 +1122,7 @@ async function sfRender(host){
 async function sfInject(force=false){
   const active=sfActive();
   if(!active){sfWasActive=false;return}
-  if(!sfWasActive){sfMode='self';sfWasActive=true}
+  if(!sfWasActive){if(!sfPendingPlayer)sfMode='self';sfPendingPlayer=false;sfWasActive=true}
   if(sfBusy)return;
   const main=document.getElementById('main');
   const header=sfFindStatsHeader();
@@ -1148,15 +1168,28 @@ document.addEventListener('click',e=>{
   if(!btn)return;
   const mode=btn.dataset.sfMode;
   if(!['self','league','teams'].includes(mode)||mode===sfMode)return;
-  sfMode=mode;
+  sfMode=mode;sfSelected=null;
   const host=document.querySelector('.sfHost');
   if(host){host.dataset.sfRendered='0';sfRender(host)}
   window.scrollTo({top:Math.max(0,(document.querySelector('.sfHost')?.getBoundingClientRect().top||0)+window.scrollY-8),behavior:'smooth'});
 });
 
+window.openPLPSeasonStats=id=>{
+  sfSelected=String(id);sfMode='player';sfPendingPlayer=!sfActive();
+  if(!sfActive())window.setViewGlobal?.('stats');
+  const host=document.querySelector('.sfHost');
+  if(host){host.dataset.sfRendered='0';sfRender(host)}
+  else sfSchedule(true,250);
+};
 const sfMain=document.getElementById('main');
 if(sfMain)new MutationObserver(()=>{if(sfActive())sfHideLegacy(sfFindStatsHeader());sfSchedule(false,180)}).observe(sfMain,{childList:true,subtree:true});
 window.addEventListener('focus',()=>{sfLoadedAt=0;sfEvidenceAt=0});
 
 sfCss();
 sfSchedule(true,900);
+
+sfSb.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&sfCtx&&session?.user?.id!==sfCtx.userId)){
+  sfCtx=null;sfProfiles=null;sfDashboard=null;sfDrama=null;sfSelfEvidence=null;sfLeagueEvidence=null;sfLoadedAt=0;sfEvidenceAt=0;sfSelected=null;sfPendingPlayer=false;sfMode='self';
+ }
+});

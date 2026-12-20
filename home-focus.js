@@ -403,10 +403,11 @@ function hfHtml(d){
   return `${hfHeroHtml(d)}
     ${hfPredictionHtml(d)}
     <div class="hfLeagueFeedSlot" aria-label="League messages newest first"></div>
-    ${hfWhatsAppHtml()}
+    
     <div class="hfLiveSlot"></div>
     ${hfPulseHtml(d)}
-    ${hfLastRoundHtml(d)}`;
+    ${hfLastRoundHtml(d)}
+    <div style="text-align:center;margin:16px 0"><a style="font-size:11px;color:#716f82" href="https://chat.whatsapp.com/Bf9TNNX2D4iGlMPUTMgwvk" target="_blank" rel="noopener noreferrer">League WhatsApp group</a></div>`;
 }
 
 function hfIsNoticeCard(el){
