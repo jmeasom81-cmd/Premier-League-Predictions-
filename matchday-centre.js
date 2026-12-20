@@ -23,6 +23,7 @@ let mc3TeamSelection=null;
 let mc3TeamRefreshToken=0;
 let mc3TeamSnapshot=null;
 let mc3TeamPending=null;
+let mc3TeamFetchedAt=0;
 
 const mc3Esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -606,6 +607,7 @@ function mc3Game(row){
         <div class="mc3MineText"><b>Your prediction</b>${myPick?mc3Esc(myPick):'No prediction recorded for this match'}${row.phase==='locked'?'<br><span style="font-size:8px;color:#817d8d">Locked and now visible to the league</span>':''}</div>
         ${row.phase==='locked'?'<span class="mc3Pts none">Locked</span>':mc3PointsPill(myPts,row,mine)}
       </div>
+      ${mine?mc3PredictionReaction(mine.user_id||mine.entrant_id,h.fixture_id):''}
 
       ${row.phase==='locked'
         ?`<div class="mc3Breakdown">
@@ -634,6 +636,7 @@ function mc3Game(row){
               ${row.phase==='locked'
                 ?'<span class="mc3Pts none">Locked</span>'
                 :mc3PointsPill(row.phase==='final'&&p.points!=null?Number(p.points):p.nowPoints,row,p)}
+              ${mc3PredictionReaction(p.user_id||p.entrant_id||p.ai_team_id,h.fixture_id)}
             </div>`)
             :'<div class="mc3Person"><div class="mc3PersonName">No predictions recorded</div></div>'}
         </div>
@@ -725,12 +728,13 @@ function mc3ProjectedTable(data){
 }
 
 // Team drill-down uses the same live row and scoring logic as the projected table.
+const mc3PredictionReaction=(id,fixture)=>id&&fixture?'<div class="plpPredictionReaction" data-social-kind="prediction" data-social-key="'+mc3Esc(id+':'+fixture)+'"></div>':'';
 const mc3DayKey=v=>mc3SafeDate(v,{year:'numeric',month:'2-digit',day:'2-digit'});
 
 function mc3TeamRows(snapshot,data,now=Date.now()){
   const today=mc3DayKey(now);
   const liveById=new Map((data?.rows||[]).map(r=>[mc3RowKey(r),r]));
-  return (snapshot||[]).filter(f=>mc3DayKey(f.kickoff_at)===today).map(f=>{
+  return (snapshot||[]).filter(f=>mc3DayKey(f.kickoff_at)===today||(f.result_home_score!=null&&f.result_away_score!=null)).map(f=>{
     const live=liveById.get(String(f.fixture_id));
     const final=f.result_home_score!=null&&f.result_away_score!=null;
     const future=new Date(f.kickoff_at).getTime()>now;
@@ -755,7 +759,7 @@ function mc3TeamMatchHtml(x){
     <div class="mc3TeamMatchTop"><b>${mc3Esc(f.home_team)} v ${mc3Esc(f.away_team)}</b><span class="mc3Pill ${status.cls}">${mc3Esc(status.label)}</span></div>
     <div class="mc3TeamMatchGrid"><div><small>Prediction</small><strong>${pick}</strong></div>
     <div><small>${group==='final'?'Final score':'Current score'}</small><strong>${score}</strong></div><div>${points}</div></div>
-    ${p&&mc3TeamSelection&&group!=='upcoming'?'<div data-social-kind="prediction" data-social-key="'+mc3Esc(mc3TeamSelection+':'+f.fixture_id)+'"></div>':''}
+    ${p?mc3PredictionReaction(mc3TeamSelection,f.fixture_id):''}
   </article>`;
 }
 
@@ -771,12 +775,20 @@ function mc3DrawTeam(data,warning=''){
     dialog.querySelector('p').textContent=(entrant.manager_name||'')+' · '+mc3FmtDay(Date.now());
   }
   const rows=mc3TeamRows(mc3TeamSnapshot,data);
-  const todayPts=rows.filter(x=>x.group==='final').reduce((n,x)=>n+(x.pts??0),0);
+  const todayPts=rows.filter(x=>x.group==='final'&&mc3DayKey(x.f.kickoff_at)===mc3DayKey(Date.now())).reduce((n,x)=>n+(x.pts??0),0);
   const todayLive=rows.filter(x=>x.group==='live').reduce((n,x)=>n+(x.pts??0),0);
   const section=(group,label)=>{
     const items=rows.filter(x=>x.group===group);
     return items.length?`<section class="mc3TeamDaySection"><h3>${label} · ${items.length}</h3>${items.map(mc3TeamMatchHtml).join('')}</section>`:'';
   };
+  const confirmed=rows.filter(x=>x.group==='final'&&x.f.result_home_score!=null&&x.f.result_away_score!=null).sort((a,b)=>new Date(b.f.kickoff_at)-new Date(a.f.kickoff_at));
+  const cutoff=confirmed.length?mc3DayKey(confirmed[Math.min(4,confirmed.length-1)].f.kickoff_at):'';
+  const recent=confirmed.filter((x,i)=>i<5||mc3DayKey(x.f.kickoff_at)===cutoff);
+  const days=new Map();
+  for(const x of recent){const key=mc3DayKey(x.f.kickoff_at);if(!days.has(key))days.set(key,[]);days.get(key).push(x);}
+  const recentHtml=mc3TeamSnapshot===null?(warning?'':'<div class="mc3Loading">Loading recent confirmed results…</div>'):
+    '<section class="mc3TeamDaySection"><h3>Recent confirmed results · '+recent.length+'</h3>'+
+    ([...days.values()].map(items=>'<div class="mc3TableNote">'+mc3Esc(mc3FmtDay(items[0].f.kickoff_at))+'</div>'+items.map(mc3TeamMatchHtml).join('')).join('')||'<div class="mc3Empty">No confirmed results yet.</div>')+'</section>';
   const liveNow=(data?.rows||[]).some(r=>['live','syncing','confirming'].includes(r.phase));
   const summary=liveNow&&entrant&&pos>=0?`<div class="mc3TeamSummary">
     <div><b>${pos+1}</b><span>Live position</span></div>
@@ -787,9 +799,9 @@ function mc3DrawTeam(data,warning=''){
   const html=summary+(warning?`<div class="mc3Warn">${mc3Esc(warning)}</div>`:'')+
     (liveNow?(mc3TeamSnapshot===null?(warning?'':'<div class="mc3Loading">Loading today’s predictions…</div>'):
       `<div class="mc3TableNote">Today: ${todayPts} confirmed · ${todayLive} provisional points</div>`+
-      section('live','Live matches')+section('final','Completed matches')+section('upcoming','Upcoming today')+
+      section('live','Live matches')+section('upcoming','Upcoming today')+
       (!rows.length?'<div class="mc3Empty">No matches or submitted predictions to show today.</div>':'')+
-      '<div class="mc3TableNote">Upcoming fixtures appear only when a prediction has been submitted. Predictions stay sealed until the existing reveal deadline.</div>'):'')+actions;
+      '<div class="mc3TableNote">Upcoming fixtures appear only when a prediction has been submitted. Predictions stay sealed until the existing reveal deadline.</div>'):'')+recentHtml+actions;
   if(body.__teamHtml!==html){
     body.__teamHtml=html;
     const scroll=dialog.scrollTop;
@@ -801,7 +813,7 @@ function mc3DrawTeam(data,warning=''){
 async function mc3RefreshTeam(data){
   if(!mc3TeamSelection||!document.querySelector('.mc3TeamDialog')?.open)return;
   mc3DrawTeam(data);
-  if(mc3TeamPending||!(data?.rows||[]).some(r=>['live','syncing','confirming'].includes(r.phase)))return;
+  if(mc3TeamPending||Date.now()-mc3TeamFetchedAt<12000)return;
   const token=++mc3TeamRefreshToken;
   const entrant=mc3TeamSelection;
   const league=mc3LeagueId;
@@ -811,9 +823,10 @@ async function mc3RefreshTeam(data){
       if(error)throw error;
       if(token!==mc3TeamRefreshToken||entrant!==mc3TeamSelection)return;
       mc3TeamSnapshot=Array.isArray(rows)?rows:[];
+      mc3TeamFetchedAt=Date.now();
       mc3DrawTeam(mc3Data||data);
     }catch(e){
-      if(token===mc3TeamRefreshToken)mc3DrawTeam(mc3Data||data,'Today’s predictions could not refresh. Retrying automatically.');
+      if(token===mc3TeamRefreshToken)mc3DrawTeam(mc3Data||data,'Team results could not refresh. Retrying automatically.');
       console.warn('Team performance:',e);
     }
   })();
@@ -827,6 +840,7 @@ function mc3CloseTeam(){
   mc3TeamSelection=null;
   mc3TeamRefreshToken++;
   mc3TeamSnapshot=null;
+  mc3TeamFetchedAt=0;
   mc3TeamPending=null;
   const dialog=document.querySelector('.mc3TeamDialog');
   if(dialog?.open)dialog.close();

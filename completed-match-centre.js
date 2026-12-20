@@ -171,6 +171,8 @@ async function cmcLoadFixture(fixtureId){
   return {...row,predictions};
 }
 
+const cmcReaction=(p,f)=>p&&(p.user_id||p.entrant_id||p.ai_team_id)&&f?'<div class="plpPredictionReaction" data-social-kind="prediction" data-social-key="'+cmcEsc((p.user_id||p.entrant_id||p.ai_team_id)+':'+f)+'"></div>':'';
+
 function cmcRender(row){
   const rh=row.result_home_score, ra=row.result_away_score;
   const people=(row.predictions||[])
@@ -203,6 +205,7 @@ function cmcRender(row){
         </div>
         ${cmcPill(mine?.calcPoints ?? null)}
       </div>
+      ${cmcReaction(mine,row.fixture_id)}
 
       <div class="cmcStats">
         <div class="cmcStat"><b>${exact}</b><span>Exact</span></div>
@@ -221,6 +224,7 @@ function cmcRender(row){
             </div>
             <div class="cmcPick">${cmcEsc(p.home_score)}–${cmcEsc(p.away_score)}</div>
             ${cmcPill(p.calcPoints)}
+            ${cmcReaction(p,row.fixture_id)}
           </div>
         `)}
       </div>

@@ -29,7 +29,7 @@ const css=document.createElement('style');css.id='plp-social-css';css.textConten
 .socialAlert .socialDot.read{background:transparent}.socialAlert span{font-size:12px;line-height:1.35;flex:1}.socialAlert small{font-size:10px;color:#817b90;font-weight:400;display:block;margin-top:2px}
 .socialEmpty{font-size:11px;color:#82798f;margin-top:8px}
 .socialRx{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding-top:7px;min-height:0}.socialRx button{border:1px solid #e7e0f0;background:#faf9fd;color:#4b3670;border-radius:20px;padding:5px 7px;font-size:13px;line-height:1.1;cursor:pointer}
-.socialRx button.mine{border-color:#8d6dc7;background:#eee6fc}.socialRx button:disabled{cursor:default}.socialRx button em{font:normal 10px system-ui}
+.plpPredictionReaction{grid-column:1/-1;flex-basis:100%;min-width:0}.socialRx button.hasCount{background:#f1ebfc;border-color:#b5a1dc;font-weight:800}.socialRx button.mine{border-color:#8d6dc7;background:#eee6fc}.socialRx button:disabled{cursor:default}.socialRx button em{font:normal 10px system-ui}
 .dmBubble.mine .socialRx button{background:#fff;color:#3e247e}.dmBubble.mine .socialRx button.mine{background:#e9e1fa}
 #nav .socialNavCount{position:absolute;right:2px;top:0;font-size:9px;background:#edb936;color:#171027;min-width:15px;height:15px;display:grid;place-items:center;border-radius:20px;font-weight:900}
 .hfWhatsApp{display:none!important}
@@ -122,7 +122,7 @@ function renderRx(el,val){
  if(!val)return;
  const k=el.dataset.socialKind,t=el.dataset.socialKey;
  const options=val.can_react===false?emojis.filter(e=>val.counts?.[e]):emojis;
- const html=options.length?'<div class="socialRx" aria-label="Emoji reactions">'+options.map(e=>'<button type="button" data-social-emoji="'+e+'" class="'+(val.mine===e?'mine':'')+'" aria-label="React '+e+'" aria-pressed="'+(val.mine===e)+'" '+(val.can_react===false?'disabled':'')+'>'+e+(val.counts?.[e]?' <em>'+Number(val.counts[e])+'</em>':'')+'</button>').join('')+'</div>':'';
+ const html=options.length?'<div class="socialRx" aria-label="Emoji reactions">'+options.map(e=>'<button type="button" data-social-emoji="'+e+'" class="'+((val.mine===e?'mine ':'')+(val.counts?.[e]?'hasCount':''))+'" aria-label="React '+e+'" aria-pressed="'+(val.mine===e)+'" '+(val.can_react===false?'disabled':'')+'>'+e+(val.counts?.[e]?' <em>'+Number(val.counts[e])+'</em>':'')+'</button>').join('')+'</div>':'';
  if(el.__socialRx!==html){el.__socialRx=html;el.innerHTML=html}
 }
 async function refreshRx(force=false){
