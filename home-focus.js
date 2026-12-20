@@ -335,6 +335,7 @@ function hfHeroHtml(d){
         <button type="button" class="hfHeroBtn ${fav?'':'ghost'}" data-hf-go="table">League table</button>
         <button type="button" class="hfHeroBtn ghost" data-hf-go="stats">My stats</button>
          <button type="button" class="hfHeroBtn" data-hf-trophies="open">🏆 My trophies</button>
+         <button type="button" class="hfHeroBtn ghost" data-hf-rivalries="open">🤝 Rivalries</button>
       </div>
     </div>
   </section>`;
@@ -440,6 +441,11 @@ function hfPrepareLegacy(host){
 }
 
 function hfWire(host){
+  host.querySelectorAll('[data-hf-rivalries]').forEach(b=>{
+    if(b.dataset.hfWired)return;
+    b.dataset.hfWired='1';
+    b.addEventListener('click',()=>{if(typeof window.openPLPRivalries==='function')window.openPLPRivalries();else hfGoView('stats')});
+  });
   host.querySelectorAll('[data-hf-trophies]').forEach(b=>{
     if(b.dataset.hfWired)return;
     b.dataset.hfWired='1';

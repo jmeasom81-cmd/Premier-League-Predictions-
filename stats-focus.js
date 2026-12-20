@@ -21,6 +21,7 @@ let sfSelected=null;
 let sfPendingPlayer=false;
 let sfLeagueSection='overview';
 let sfWasActive=false;
+let sfRivData=null,sfRivAt=0,sfRivPending=null,sfRivVersion=0;
 let sfFineData=null,sfFineAt=0,sfFinePending=null,sfFineVersion=0,sfFineSort='extra',sfChangeSort='edited_fixtures';
 
 const sfEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({
@@ -52,6 +53,12 @@ function sfCss(){
     .sfLeagueSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px;border-radius:14px;background:#f6f3fb;border:1px solid #e4dfee;margin:2px 0 13px}
     .sfLeagueSection{border:1px solid transparent;border-radius:10px;padding:11px 8px;background:transparent;color:#62567a;font-size:11px;font-weight:900;cursor:pointer;line-height:1.35;text-align:center}
     .sfLeagueSection.active{background:#4b269d;border-color:#4b269d;color:#fff;box-shadow:0 3px 10px #41208028}
+    .sfRivScore{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin-bottom:12px}
+    .sfRivSide{border-radius:13px;padding:12px;color:#fff;min-width:0}.sfRivSide.a{background:#2459a8}.sfRivSide.b{background:#bf2844}
+    .sfRivSide b{font-size:25px;display:block;line-height:1.2}.sfRivSide h3{font-size:15px;margin:0 0 5px}.sfRivSide small{color:#fff;opacity:.9;font-size:10px;display:block;margin-top:4px}
+    .sfRivWeek{display:grid;grid-template-columns:0.7fr 1fr 1fr 1.1fr;gap:6px;align-items:center;padding:9px 0;border-top:1px solid #eeecf3;font-size:11px;color:#514b5e}
+    .sfRivWeek b{font-variant-numeric:tabular-nums;color:#241153}.sfRivWeek .a{color:#2459a8}.sfRivWeek .b{color:#bf2844}.sfRivWeek span:last-child{text-align:right;font-weight:750}
+    .sfRivTeam{display:inline-block;font-size:10px;font-weight:850;color:#fff;background:#2459a8;border-radius:8px;padding:3px 7px;margin-top:4px}.sfRivTeam.b{background:#bf2844}
     .sfFineTitle{margin:0 0 7px;font-size:17px;color:#241153}
     .sfFineNote{font-size:11px;line-height:1.5;color:#6b6578;margin:5px 0 12px}
     .sfFineTable{display:grid;gap:0}
@@ -1128,6 +1135,60 @@ async function sfRefreshFine(){
   try{const d=await sfLoadFine(true);sfDrawFine(host,d,section)}catch(e){console.warn('Fine margin refresh:',e)}
 }
 
+
+const sfRivNum=(n,d=2)=>Number(n||0).toFixed(d);
+const sfRivCurrent=()=>sfActive()&&sfMode==='league'&&sfLeagueSection==='rivalries';
+async function sfLoadRivalries(force=false){
+  const c=await sfContext();if(!c)throw Error('No active league.');
+  if(!force&&sfRivData&&Date.now()-sfRivAt<25000)return sfRivData;
+  if(sfRivPending)return sfRivPending;
+  const version=sfRivVersion;
+  const task=(async()=>{
+    const {data,error}=await sfSb.rpc('get_league_rivalries',{l:c.leagueId});
+    if(error)throw error;
+    if(version!==sfRivVersion)throw Error('League session changed.');
+    sfRivData=Array.isArray(data)?data:[];sfRivAt=Date.now();return sfRivData;
+  })();
+  sfRivPending=task;try{return await task}finally{if(sfRivPending===task)sfRivPending=null}
+}
+function sfRivHtml(d){
+  const a=(d.groups||[]).find(x=>x.side===1),b=(d.groups||[]).find(x=>x.side===2),labels={1:d.left_name,2:d.right_name,0:'Draw'};
+  if(!a?.players||!b?.players)return '<div class="sfCard"><h3>'+sfEsc(d.title)+'</h3><div class="sfEmpty">Both teams need at least one active member.</div></div>';
+  const avg=t=>Number(t.points)/Number(t.players),pct=(n,den)=>den?sfRivNum(100*n/den,1)+'%':'–';
+  const n=(s)=>Number((d.fixture_duels||[]).find(x=>x.winner===s)?.n||0);
+  const weeks=d.weeks||[],completed=weeks.filter(w=>w.complete),wins=s=>completed.filter(w=>w.winner===s).length;
+  const latest=completed.at(-1),current=[...weeks].reverse().find(w=>!w.complete);
+  const leader=avg(a)>avg(b)?d.left_name:avg(b)>avg(a)?d.right_name:'Neither side';
+  const title=sfEsc(d.title);
+  const side=(t,s,name)=>'<div class="sfRivSide '+s+'"><h3>'+sfEsc(name)+'</h3><b>'+sfRivNum(avg(t))+'</b><small>Average season points</small><small>'+sfEsc(t.players)+' players · '+sfEsc(t.points)+' total points</small></div>';
+  const compare=(label,x,y)=>'<div class="sfRivWeek" style="grid-template-columns:1.4fr 1fr 1fr"><span>'+sfEsc(label)+'</span><b class="a">'+sfEsc(x)+'</b><b class="b" style="text-align:right">'+sfEsc(y)+'</b></div>';
+  return '<div class="sfCard sfHero"><div class="sfHead"><h2>🛒 '+title+'</h2><span>'+sfEsc(d.season||'Season')+' · '+sfEsc(d.fixtures)+' confirmed fixtures</span></div>'+
+   '<div class="sfRivScore">'+side(a,'a',d.left_name)+side(b,'b',d.right_name)+'</div>'+
+   '<div class="sfFineAward">'+(avg(a)===avg(b)?'Level on average points.':'<b>'+sfEsc(leader)+'</b> leads by '+sfRivNum(Math.abs(avg(a)-avg(b)))+' points per member.')+'</div>'+
+   '<p class="sfFineNote">Ranked by average points per member. Missed predictions count as zero. Main league scoring is unchanged.</p>'+
+   '<div class="sfGrid3">'+sfStat(wins(1),d.left_name+' MW wins')+sfStat(wins(0),'Drawn weeks')+sfStat(wins(2),d.right_name+' MW wins')+'</div>'+
+   (latest?'<div class="sfStory">Latest completed week · MW'+sfEsc(latest.matchweek)+': <b>'+sfEsc(latest.winner===0?'Draw':labels[latest.winner]+' wins')+'</b> · '+sfRivNum(latest.left_avg)+' vs '+sfRivNum(latest.right_avg)+'</div>':'')+
+   (current?'<div class="sfStory">MW'+sfEsc(current.matchweek)+' so far: <b>'+sfRivNum(current.left_avg)+' vs '+sfRivNum(current.right_avg)+'</b> · '+sfEsc(current.confirmed)+'/'+sfEsc(current.total)+' results confirmed. Provisional rivalry result.</div>':'')+'</div>'+
+   '<div class="sfCard"><div class="sfHead"><h3>Season comparison</h3><span>'+sfEsc(d.left_name)+' vs '+sfEsc(d.right_name)+'</span></div>'+
+   compare('Predictions',a.picks,b.picks)+compare('Exact scores',a.exacts,b.exacts)+compare('Exact accuracy',pct(a.exacts,a.picks),pct(b.exacts,b.picks))+compare('Scoring rate',pct(a.exacts+a.correct,a.picks),pct(b.exacts+b.correct,b.picks))+compare('Completion',pct(a.picks,a.slots),pct(b.picks,b.slots))+compare('Mean goal error',sfRivNum(a.error),sfRivNum(b.error))+
+   '<div class="sfMiniTitle">Individual fixture battles</div><div class="sfGrid3">'+sfStat(n(1),d.left_name+' wins')+sfStat(n(0),'Draws')+sfStat(n(2),d.right_name+' wins')+'</div></div>'+
+   '<div class="sfCard"><div class="sfHead"><h3>Individual contributions</h3><span>Combined player rankings</span></div><div class="sfFineTable"><div class="sfFineRow head"><span>Player / team</span><span class="num">Points</span><span class="num">Exacts</span></div>'+
+   (d.players||[]).map((p,i)=>'<div class="sfFineRow '+(p.user_id===sfCtx?.userId?'mine':'')+'"><div><button type="button" class="plpTeamName" data-plp-team="'+sfEsc(p.user_id)+'">'+sfEsc(i+1)+'. '+sfEsc(p.name)+'</button><div><span class="sfRivTeam '+(p.side===2?'b':'')+'">'+sfEsc(labels[p.side])+'</span></div></div><div class="num">'+sfEsc(p.points)+'<small>'+sfEsc(p.picks)+' picks</small></div><div class="num">'+sfEsc(p.exacts)+'</div></div>').join('')+'</div></div>'+
+   '<div class="sfCard"><div class="sfHead"><h3>Matchweek history</h3><span>Average points per member</span></div><div class="sfRivWeek"><span>Week</span><span>'+sfEsc(d.left_name)+'</span><span>'+sfEsc(d.right_name)+'</span><span>Winner</span></div>'+
+   [...weeks].reverse().map(w=>'<div class="sfRivWeek"><span>MW'+sfEsc(w.matchweek)+(w.complete?'':'<small> · so far</small>')+'</span><b class="a">'+sfRivNum(w.left_avg)+'</b><b class="b">'+sfRivNum(w.right_avg)+'</b><span class="'+(w.winner===1?'a':w.winner===2?'b':'')+'">'+sfEsc(labels[w.winner])+'</span></div>').join('')+'</div>';
+}
+function sfDrawRivalries(host,d){
+  if(!host?.isConnected||!sfRivCurrent())return;
+  const html=sfTabs()+sfLeagueSubNav()+(d.length?d.map(sfRivHtml).join(''):'<div class="sfCard"><div class="sfEmpty">No rivalries configured yet.</div></div>');
+  if(host.__sfRivHtml===html&&host.querySelector('.sfRivScore'))return;
+  host.__sfRivHtml=html;host.innerHTML=html;
+}
+async function sfRefreshRivalries(){
+  if(!sfRivCurrent())return;
+  const host=document.querySelector('.sfHost');if(!host?.querySelector('.sfRivScore'))return;
+  try{sfDrawRivalries(host,await sfLoadRivalries(true))}catch(e){console.warn('Rivalry refresh:',e)}
+}
+
 function sfLeagueSubNav(){
   return `<nav class="sfLeagueSections" role="tablist" aria-label="Our league statistics sections">
     <button type="button" class="sfLeagueSection ${sfLeagueSection==='overview'?'active':''}"
@@ -1136,6 +1197,7 @@ function sfLeagueSubNav(){
       data-sf-league-section="nilnil" role="tab" aria-selected="${sfLeagueSection==='nilnil'}">🥅 0–0 Stats</button>
     <button type="button" class="sfLeagueSection ${sfLeagueSection==='nearly'?'active':''}" data-sf-league-section="nearly" role="tab" aria-selected="${sfLeagueSection==='nearly'}">🤏 Nearly Men</button>
     <button type="button" class="sfLeagueSection ${sfLeagueSection==='changes'?'active':''}" data-sf-league-section="changes" role="tab" aria-selected="${sfLeagueSection==='changes'}">🧠 Mind Changers</button>
+    <button type="button" class="sfLeagueSection ${sfLeagueSection==='rivalries'?'active':''}" data-sf-league-section="rivalries" role="tab" aria-selected="${sfLeagueSection==='rivalries'}">🤝 Rivalries</button>
   </nav>`;
 }
 
@@ -1163,6 +1225,10 @@ async function sfRender(host){
         await window.renderPLPNilNilStats(host,sfTabs()+sfLeagueSubNav());
       }
       return;
+    }
+    if(sfMode==='league'&&sfLeagueSection==='rivalries'){
+      const data=await sfLoadRivalries(false);
+      sfDrawRivalries(host,data);return;
     }
     if(sfMode==='league'&&['nearly','changes'].includes(sfLeagueSection)){
       const section=sfLeagueSection;
@@ -1251,7 +1317,7 @@ document.addEventListener('click',e=>{
   const sectionBtn=e.target.closest?.('[data-sf-league-section]');
   if(sectionBtn){
     const section=sectionBtn.dataset.sfLeagueSection;
-    if(sfMode!=='league'||!['overview','nilnil','nearly','changes'].includes(section)||section===sfLeagueSection)return;
+    if(sfMode!=='league'||!['overview','nilnil','nearly','changes','rivalries'].includes(section)||section===sfLeagueSection)return;
     sfLeagueSection=section;
     const sectionHost=document.querySelector('.sfHost');
     if(sectionHost){sectionHost.dataset.sfRendered='0';sfRender(sectionHost)}
@@ -1269,6 +1335,13 @@ document.addEventListener('click',e=>{
   window.scrollTo({top:Math.max(0,(document.querySelector('.sfHost')?.getBoundingClientRect().top||0)+window.scrollY-8),behavior:'smooth'});
 });
 
+window.openPLPRivalries=()=>{
+  sfMode='league';sfLeagueSection='rivalries';sfSelected=null;sfPendingPlayer=!sfActive();
+  if(!sfActive())window.setViewGlobal?.('stats');
+  const host=document.querySelector('.sfHost');
+  if(host){host.dataset.sfRendered='0';sfRender(host)}
+  else sfSchedule(true,250);
+};
 window.openPLPSeasonStats=id=>{
   sfSelected=String(id);sfMode='player';sfPendingPlayer=!sfActive();
   if(!sfActive())window.setViewGlobal?.('stats');
@@ -1284,14 +1357,14 @@ document.addEventListener('change',e=>{
   else return;
   if(sfFineData)sfDrawFine(document.querySelector('.sfHost'),sfFineData,sfLeagueSection);
 });
-window.addEventListener('focus',()=>{sfLoadedAt=0;sfEvidenceAt=0;sfFineAt=0;sfRefreshFine()});
-setInterval(()=>{if(!document.hidden)sfRefreshFine()},45000);
+window.addEventListener('focus',()=>{sfLoadedAt=0;sfEvidenceAt=0;sfFineAt=0;sfRivAt=0;sfRefreshFine();sfRefreshRivalries()});
+setInterval(()=>{if(!document.hidden){sfRefreshFine();sfRefreshRivalries()}},45000);
 
 sfCss();
 sfSchedule(true,900);
 
 sfSb.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&sfCtx&&session?.user?.id!==sfCtx.userId)){
-  sfFineVersion++;sfFineData=null;sfFineAt=0;sfFinePending=null;sfCtx=null;sfProfiles=null;sfDashboard=null;sfDrama=null;sfSelfEvidence=null;sfLeagueEvidence=null;sfLoadedAt=0;sfEvidenceAt=0;sfSelected=null;sfPendingPlayer=false;sfMode='self';
+  sfRivVersion++;sfRivData=null;sfRivAt=0;sfRivPending=null;sfFineVersion++;sfFineData=null;sfFineAt=0;sfFinePending=null;sfCtx=null;sfProfiles=null;sfDashboard=null;sfDrama=null;sfSelfEvidence=null;sfLeagueEvidence=null;sfLoadedAt=0;sfEvidenceAt=0;sfSelected=null;sfPendingPlayer=false;sfMode='self';
  }
 });
