@@ -21,6 +21,7 @@ let sfSelected=null;
 let sfPendingPlayer=false;
 let sfLeagueSection='overview';
 let sfWasActive=false;
+let sfFineData=null,sfFineAt=0,sfFinePending=null,sfFineVersion=0,sfFineSort='extra',sfChangeSort='edited_fixtures';
 
 const sfEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -51,6 +52,22 @@ function sfCss(){
     .sfLeagueSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:7px;border-radius:14px;background:#f6f3fb;border:1px solid #e4dfee;margin:2px 0 13px}
     .sfLeagueSection{border:1px solid transparent;border-radius:10px;padding:11px 8px;background:transparent;color:#62567a;font-size:11px;font-weight:900;cursor:pointer;line-height:1.35;text-align:center}
     .sfLeagueSection.active{background:#4b269d;border-color:#4b269d;color:#fff;box-shadow:0 3px 10px #41208028}
+    .sfFineTitle{margin:0 0 7px;font-size:17px;color:#241153}
+    .sfFineNote{font-size:11px;line-height:1.5;color:#6b6578;margin:5px 0 12px}
+    .sfFineTable{display:grid;gap:0}
+    .sfFineRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.85fr);align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid #eeecf3}
+    .sfFineRow:last-child{border-bottom:0}.sfFineRow.mine{background:#f8f5ff;margin:0 -6px;padding:11px 6px;border-radius:8px}
+    .sfFineRow.head{font-size:10px;text-transform:uppercase;letter-spacing:.02em;color:#6b6578;font-weight:700}
+    .sfFineRow .plpTeamName{font-size:12px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
+    .sfFineRow small{font-size:10px;color:#777180;display:block;margin-top:4px;line-height:1.35}
+    .sfFineRow .num{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;font-size:13px;color:#241153}
+    .sfFineRow .num.good,.sfFineGood{color:#08775c}.sfFineRow .num.bad,.sfFineBad{color:#b52c3c}
+    .sfFineControl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px;font-size:11px;color:#514b5e}
+    .sfFineControl select{max-width:60%;border:1px solid #ded8ea;border-radius:8px;padding:6px;font-size:12px;background:#fff;color:#241153}
+    .sfFineBar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:12px 0 6px;background:#e8e7ef}
+    .sfFineBar i{height:100%;display:block}.sfFineBar .up{background:#23927b}.sfFineBar .flat{background:#a1a1aa}.sfFineBar .down{background:#c84b57}
+    .sfFineAward{border:1px solid #e7e0f1;border-radius:12px;padding:10px;background:#f8f5ff;margin-top:9px;font-size:11px;line-height:1.45}
+    .sfFineAward b{color:#241153}.sfFineAward button{font-weight:850}
     .sfLeagueSectionHelp{font-size:10px;line-height:1.5;color:#766a83;margin:0 0 11px;padding:0 4px}
     @media(max-width:360px){.sfTab{font-size:10px;padding:9px 4px}}
     .sfCard{background:#fff;border:1px solid #e8e7ef;border-radius:18px;padding:15px;margin-bottom:12px;box-shadow:0 8px 24px rgba(25,18,65,.055)}
@@ -1044,20 +1061,91 @@ function sfTabs(){
   return `<div class="sfTabs" role="tablist" aria-label="Statistics view"><button class="sfTab ${sfMode==='self'?'active':''}" data-sf-mode="self" role="tab" aria-selected="${sfMode==='self'}">👤 My Stats</button><button class="sfTab ${sfMode==='league'?'active':''}" data-sf-mode="league" role="tab" aria-selected="${sfMode==='league'}">🌍 League Stats</button><button class="sfTab ${sfMode==='teams'?'active':''}" data-sf-mode="teams" role="tab" aria-selected="${sfMode==='teams'}">⚽ PL Clubs</button>${sfMode==='player'?'<button class="sfTab active" data-sf-mode="player" role="tab" aria-selected="true">👤 Team stats</button>':''}</div>`;
 }
 
+
+const sfFineSigned=n=>Number(n)>0?'+'+Number(n):Number(n)<0?'−'+Math.abs(Number(n)):'0';
+const sfFineDir=(oldRank,newRank)=>Number(newRank)<Number(oldRank)?'good':Number(newRank)>Number(oldRank)?'bad':'';
+const sfFineName=r=>'<button type="button" class="plpTeamName" data-plp-team="'+sfEsc(r.entrant_id)+'">'+sfEsc(r.badge||'⚽')+' '+sfEsc(r.entrant_type==='ai'?r.team_name:(r.manager_name||r.manager||r.team_name))+'</button>';
+const sfFineSum=(rows,k)=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
+const sfFineCurrent=()=>sfActive()&&sfMode==='league'&&['nearly','changes'].includes(sfLeagueSection);
+async function sfLoadFine(force=false){
+  const c=await sfContext();if(!c)throw Error('No active league.');
+  if(!force&&sfFineData&&Date.now()-sfFineAt<25000)return sfFineData;
+  if(sfFinePending)return sfFinePending;
+  const version=sfFineVersion;
+  const task=(async()=>{
+    const {data,error}=await sfSb.rpc('get_league_fine_margins',{p_league_id:c.leagueId});
+    if(error)throw error;
+    if(version!==sfFineVersion)throw Error('League session changed.');
+    sfFineData=data||{};sfFineAt=Date.now();return sfFineData;
+  })();
+  sfFinePending=task;
+  try{return await task}finally{if(sfFinePending===task)sfFinePending=null}
+}
+function sfFineNearlyHtml(d){
+  const a=Array.isArray(d.nearly)?d.nearly:[],picks=sfFineSum(a,'picks'),miss=sfFineSum(a,'near_misses');
+  const top=[...a].sort((x,y)=>y.extra-x.extra||y.near_misses-x.near_misses)[0];
+  const exact=[...a].sort((x,y)=>y.one_goal_exact-x.one_goal_exact)[0];
+  const rate=[...a].filter(x=>x.picks>0).sort((x,y)=>y.near_misses/y.picks-x.near_misses/x.picks)[0];
+  const movers=[...a].sort((x,y)=>(y.rank-y.adjusted_rank)-(x.rank-x.adjusted_rank))[0];
+  const r=[...a].sort((x,y)=>sfFineSort==='adjusted_rank'?x.adjusted_rank-y.adjusted_rank:sfFineSort==='near_misses'?y.near_misses-x.near_misses||y.extra-x.extra:y.extra-x.extra||y.near_misses-x.near_misses);
+  const controls='<div class="sfFineControl"><label for="sf-fine-sort">Sort by</label><select id="sf-fine-sort" data-sf-fine-sort><option value="extra" '+(sfFineSort==='extra'?'selected':'')+'>Extra points</option><option value="adjusted_rank" '+(sfFineSort==='adjusted_rank'?'selected':'')+'>What-if league position</option><option value="near_misses" '+(sfFineSort==='near_misses'?'selected':'')+'>Most near misses</option></select></div>';
+  const award=(title,who,desc)=>who?'<div class="sfFineAward"><b>'+sfEsc(title)+'</b><br>'+sfFineName(who)+' · '+sfEsc(desc)+'</div>':'';
+  return '<div class="sfCard sfHero"><div class="sfHead"><h2>🤏 Nearly Men</h2><span>'+sfEsc(d.season||'Season')+' · '+sfEsc(d.confirmed_matches||0)+' confirmed matches</span></div>'+
+   '<p class="sfFineNote">How many extra points could one goal have made? Each pick is tested with one goal added or removed from either team. The best possible improvement is counted once.</p>'+
+   '<div class="sfGrid4">'+sfStat(miss,'Near misses')+sfStat(sfFineSum(a,'extra'),'Potential extra points')+sfStat(sfFineSum(a,'one_goal_exact'),'One goal off exact')+sfStat(picks?(miss/picks*100).toFixed(1)+'%':'0%','Near-miss rate')+'</div>'+
+   (picks?award('💔 Most potential extra points',top,sfFineSigned(top?.extra)+' pts')+award('🎯 Closest to exact scores',exact,(exact?.one_goal_exact||0)+' one-goal misses')+award('🤏 Highest near-miss rate',rate,rate?(rate.near_misses/rate.picks*100).toFixed(1)+'% of '+rate.picks+' picks':'')+award('📈 Biggest what-if climb',movers,movers?movers.rank+' → '+movers.adjusted_rank:''):'')+'</div>'+
+   '<div class="sfCard"><div class="sfHead"><h3>What-if league table</h3><span>Everyone improves equally by the rule</span></div><p class="sfFineNote">The alternative positions and totals assume every team converts all its one-goal opportunities. This is a hypothetical comparison, not points actually lost or awarded.</p>'+controls+
+   '<div class="sfFineTable"><div class="sfFineRow head"><span>Team / near misses</span><span class="num">Points</span><span class="num">Position</span></div>'+
+   (r.map(x=>'<div class="sfFineRow '+(x.entrant_id===sfCtx?.userId?'mine':'')+'"><div>'+sfFineName(x)+'<small>'+sfEsc(x.near_misses)+' misses · '+sfEsc(x.one_goal_exact)+' off exact</small><small>'+sfEsc(x.picks)+' predictions</small></div><div class="num">'+sfEsc(sfFineSigned(x.extra))+'<small>'+sfEsc(x.total_points)+' → '+sfEsc(x.hypothetical)+'</small></div><div class="num '+sfFineDir(x.rank,x.adjusted_rank)+'">'+sfEsc(x.rank)+' → '+sfEsc(x.adjusted_rank)+'<small>actual → what-if</small></div></div>').join('')||'<p class="sfFineNote">No completed predictions yet.</p>')+'</div></div>';
+}
+function sfFineChangesHtml(d){
+  const a=Array.isArray(d.changes)?d.changes:[],n=sfFineSum(a,'edited_fixtures'),up=sfFineSum(a,'improved'),flat=sfFineSum(a,'unchanged'),down=sfFineSum(a,'worsened'),net=sfFineSum(a,'net');
+  const sorted=[...a].sort((x,y)=>sfChangeSort==='net'?y.net-x.net||y.edited_fixtures-x.edited_fixtures:sfChangeSort==='first_rank'?x.no_change_rank-y.no_change_rank:y.edited_fixtures-x.edited_fixtures||y.edits-x.edits);
+  const tink=[...a].sort((x,y)=>y.edits-x.edits)[0],best=[...a].sort((x,y)=>y.net-x.net||y.improved-x.improved)[0],worst=[...a].sort((x,y)=>x.net-y.net)[0];
+  const effective=[...a].filter(x=>x.edited_fixtures>=5).sort((x,y)=>y.net/y.edited_fixtures-x.net/x.edited_fixtures)[0];
+  const award=(title,who,desc)=>who?'<div class="sfFineAward"><b>'+sfEsc(title)+'</b><br>'+sfFineName(who)+' · '+sfEsc(desc)+'</div>':'';
+  const bar=n?'<div class="sfFineBar" aria-label="Improved '+up+', unchanged '+flat+', worsened '+down+'"><i class="up" style="width:'+up/n*100+'%"></i><i class="flat" style="width:'+flat/n*100+'%"></i><i class="down" style="width:'+down/n*100+'%"></i></div>':'';
+  return '<div class="sfCard sfHero"><div class="sfHead"><h2>🧠 Mind Changers</h2><span>'+sfEsc(d.season||'Season')+' · confirmed results</span></div><p class="sfFineNote">Did your first instinct beat your final score prediction? Only player-initiated score edits on completed matches count. Repeat saves without a score change do not count.</p>'+
+   '<div class="sfGrid4">'+sfStat(sfFineSum(a,'edits'),'Score changes')+sfStat(n,'Matches changed')+sfStat(sfFineSigned(net),'Net points')+sfStat(n?Math.round(up/n*100)+'%':'0%','Improved')+'</div>'+bar+
+   '<div class="sfGrid3">'+sfStat(up,'Improved')+sfStat(flat,'No difference')+sfStat(down,'Worsened')+'</div>'+
+   (n?award('🔄 The Tinkerman',tink,tink.edits+' edits across '+tink.edited_fixtures+' matches')+award('🧠 Best change impact',best,sfFineSigned(best.net)+' points')+(effective?award('🎯 Most effective changes (5+ matches)',effective,sfFineSigned(effective.net)+' pts from '+effective.edited_fixtures+' matches'):'')+award('💔 Biggest first-instinct regret',worst,sfFineSigned(worst.net)+' points'): '')+'</div>'+
+   '<div class="sfCard"><div class="sfHead"><h3>First instinct league</h3><span>If everyone kept their first recorded pick</span></div><p class="sfFineNote">The ranking is recalculated together, including unchanged teams. Only teams with recorded changes appear below.</p>'+
+   '<div class="sfFineControl"><label for="sf-change-sort">Sort by</label><select id="sf-change-sort" data-sf-change-sort><option value="edited_fixtures" '+(sfChangeSort==='edited_fixtures'?'selected':'')+'>Matches changed</option><option value="net" '+(sfChangeSort==='net'?'selected':'')+'>Net impact</option><option value="first_rank" '+(sfChangeSort==='first_rank'?'selected':'')+'>First-pick rank</option></select></div>'+
+   '<div class="sfFineTable"><div class="sfFineRow head"><span>Team / changed</span><span class="num">Impact</span><span class="num">Position</span></div>'+
+   (sorted.map(x=>'<div class="sfFineRow '+(x.entrant_id===sfCtx?.userId?'mine':'')+'"><div>'+sfFineName(x)+'<small>'+sfEsc(x.edited_fixtures)+' matches · '+sfEsc(x.edits)+' edits</small><small>↑ '+sfEsc(x.improved)+' · = '+sfEsc(x.unchanged)+' · ↓ '+sfEsc(x.worsened)+'</small></div><div class="num '+(x.net>0?'good':x.net<0?'bad':'')+'">'+sfFineSigned(x.net)+'<small>'+sfEsc(x.actual)+' → '+sfEsc(x.no_change_points)+' pts*</small></div><div class="num '+sfFineDir(x.rank,x.no_change_rank)+'">'+sfEsc(x.rank)+' → '+sfEsc(x.no_change_rank)+'<small>actual → first pick</small></div></div>').join('')||'<p class="sfFineNote">No player changes on confirmed matches yet.</p>')+'</div><p class="sfFineNote">* Actual points → points if first picks were kept. Original records available for '+sfEsc(d.coverage?.original_available||0)+' of '+sfEsc(d.coverage?.n||0)+' human predictions.</p></div>'+
+   ((d.examples||[]).length?'<div class="sfCard"><div class="sfHead"><h3>🎭 The biggest swings</h3><span>Recent ±3 point changes</span></div>'+d.examples.map(x=>'<div class="sfFixture"><div class="sfFixtureMain"><b>'+(a.find(r=>r.manager===x.manager_name)?sfFineName(a.find(r=>r.manager===x.manager_name)):sfEsc(x.manager_name))+' · '+sfEsc(x.home_team)+' v '+sfEsc(x.away_team)+'</b><small>'+sfEsc(x.ih)+'–'+sfEsc(x.ia)+' → '+sfEsc(x.ph)+'–'+sfEsc(x.pa)+' · Actual '+sfEsc(x.ah)+'–'+sfEsc(x.aa)+'</small></div><span class="sfPts '+(x.points>x.initial_pts?'exact':'sfFineBad')+'">'+sfFineSigned(x.points-x.initial_pts)+' pts</span></div>').join('')+'</div>':'');
+}
+function sfDrawFine(host,d,section){
+  if(!host?.isConnected||!sfFineCurrent()||section!==sfLeagueSection)return;
+  const html=sfTabs()+sfLeagueSubNav()+(section==='nearly'?sfFineNearlyHtml(d):sfFineChangesHtml(d));
+  if(host.__sfFineHtml===html&&host.querySelector('.sfFineTable'))return;
+  host.__sfFineHtml=html;host.innerHTML=html;
+}
+async function sfRefreshFine(){
+  if(!sfFineCurrent())return;
+  const host=document.querySelector('.sfHost'),section=sfLeagueSection;
+  if(!host?.querySelector('.sfFineTable'))return;
+  try{const d=await sfLoadFine(true);sfDrawFine(host,d,section)}catch(e){console.warn('Fine margin refresh:',e)}
+}
+
 function sfLeagueSubNav(){
   return `<nav class="sfLeagueSections" role="tablist" aria-label="Our league statistics sections">
     <button type="button" class="sfLeagueSection ${sfLeagueSection==='overview'?'active':''}"
       data-sf-league-section="overview" role="tab" aria-selected="${sfLeagueSection==='overview'}">🏆 League overview</button>
     <button type="button" class="sfLeagueSection ${sfLeagueSection==='nilnil'?'active':''}"
       data-sf-league-section="nilnil" role="tab" aria-selected="${sfLeagueSection==='nilnil'}">🥅 0–0 Stats</button>
+    <button type="button" class="sfLeagueSection ${sfLeagueSection==='nearly'?'active':''}" data-sf-league-section="nearly" role="tab" aria-selected="${sfLeagueSection==='nearly'}">🤏 Nearly Men</button>
+    <button type="button" class="sfLeagueSection ${sfLeagueSection==='changes'?'active':''}" data-sf-league-section="changes" role="tab" aria-selected="${sfLeagueSection==='changes'}">🧠 Mind Changers</button>
   </nav>`;
 }
 
 async function sfRender(host){
   if(!host?.isConnected)return;
+  const startMode=sfMode,startSection=sfLeagueSection;
+  const stillCurrent=()=>host.isConnected&&sfMode===startMode&&(startMode!=='league'||sfLeagueSection===startSection);
   const keepHeight=Math.max(0,Math.round(host.getBoundingClientRect().height||0));
   if(keepHeight>120)host.style.minHeight=keepHeight+'px';
-  host.innerHTML=sfTabs()+`<div class="sfLoading">Building ${sfMode==='self'?'your stats':sfMode==='teams'?'Premier League club stats':sfMode==='league'&&sfLeagueSection==='nilnil'?'0–0 stats':'league stats'}…</div>`;
+  host.innerHTML=sfTabs()+(sfMode==='league'?sfLeagueSubNav():'')+`<div class="sfLoading">Building ${sfMode==='self'?'your stats':sfMode==='teams'?'Premier League club stats':sfMode==='league'&&sfLeagueSection==='nilnil'?'0–0 stats':'league stats'}…</div>`;
   try{
     if(sfMode==='teams'){
       if(typeof window.renderPLPTeamStats!=='function'){
@@ -1076,8 +1164,14 @@ async function sfRender(host){
       }
       return;
     }
+    if(sfMode==='league'&&['nearly','changes'].includes(sfLeagueSection)){
+      const section=sfLeagueSection;
+      const d=await sfLoadFine(false);
+      sfDrawFine(host,d,section);
+      return;
+    }
     await sfLoadCore(false);
-    if(!host.isConnected)return;
+    if(!stillCurrent())return;
     if(sfMode==='player'){
       const selected=sfSelected;
       const p=(sfProfiles?.players||[]).find(x=>String(x.user_id)===selected);
@@ -1099,6 +1193,7 @@ async function sfRender(host){
       const p=sfPlayer();
       if(!p){host.innerHTML=sfTabs()+'<div class="sfError">Couldn’t find your player stats yet.</div>';return}
       const e=await sfLoadSelfEvidence(false).catch(()=>null);
+      if(!stillCurrent())return;
       host.innerHTML=sfTabs()+sfSelfHtml(p,e)+sfMWHtml(p,e);
       host.querySelector('.sfHero')?.insertAdjacentHTML('beforeend','<div data-social-kind="stats" data-social-key="'+sfEsc(p.user_id)+'"></div>');
       sfMWBind(host,p,e);
@@ -1107,13 +1202,13 @@ async function sfRender(host){
     }else{
       // Build League Stats once, after its evidence is ready, instead of drawing twice.
       const evidence=await sfLoadLeagueEvidence(false).catch(()=>[]);
-      if(!host.isConnected||sfMode!=='league')return;
+      if(!host.isConnected||sfMode!=='league'||sfLeagueSection!=='overview')return;
       const agg=sfLeagueAggregates(evidence);
       host.innerHTML=sfTabs()+sfLeagueSubNav()+sfLAHtml(evidence)+sfLeagueHtml(agg);
       sfLABind(host,evidence);
     }
   }catch(e){
-    if(host.isConnected)host.innerHTML=sfTabs()+`<div class="sfError">Couldn’t load the new stats view yet.<br>${sfEsc(e.message||String(e))}</div>`;
+    if(stillCurrent())host.innerHTML=sfTabs()+(sfMode==='league'?sfLeagueSubNav():'')+`<div class="sfError">Couldn’t load the new stats view yet.<br>${sfEsc(e.message||String(e))}</div>`;
   }finally{
     if(host?.isConnected)host.style.minHeight='';
   }
@@ -1156,7 +1251,7 @@ document.addEventListener('click',e=>{
   const sectionBtn=e.target.closest?.('[data-sf-league-section]');
   if(sectionBtn){
     const section=sectionBtn.dataset.sfLeagueSection;
-    if(sfMode!=='league'||!['overview','nilnil'].includes(section)||section===sfLeagueSection)return;
+    if(sfMode!=='league'||!['overview','nilnil','nearly','changes'].includes(section)||section===sfLeagueSection)return;
     sfLeagueSection=section;
     const sectionHost=document.querySelector('.sfHost');
     if(sectionHost){sectionHost.dataset.sfRendered='0';sfRender(sectionHost)}
@@ -1183,13 +1278,20 @@ window.openPLPSeasonStats=id=>{
 };
 const sfMain=document.getElementById('main');
 if(sfMain)new MutationObserver(()=>{if(sfActive())sfHideLegacy(sfFindStatsHeader());sfSchedule(false,180)}).observe(sfMain,{childList:true,subtree:true});
-window.addEventListener('focus',()=>{sfLoadedAt=0;sfEvidenceAt=0});
+document.addEventListener('change',e=>{
+  if(e.target.matches?.('[data-sf-fine-sort]'))sfFineSort=e.target.value;
+  else if(e.target.matches?.('[data-sf-change-sort]'))sfChangeSort=e.target.value;
+  else return;
+  if(sfFineData)sfDrawFine(document.querySelector('.sfHost'),sfFineData,sfLeagueSection);
+});
+window.addEventListener('focus',()=>{sfLoadedAt=0;sfEvidenceAt=0;sfFineAt=0;sfRefreshFine()});
+setInterval(()=>{if(!document.hidden)sfRefreshFine()},45000);
 
 sfCss();
 sfSchedule(true,900);
 
 sfSb.auth.onAuthStateChange((event,session)=>{
  if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&sfCtx&&session?.user?.id!==sfCtx.userId)){
-  sfCtx=null;sfProfiles=null;sfDashboard=null;sfDrama=null;sfSelfEvidence=null;sfLeagueEvidence=null;sfLoadedAt=0;sfEvidenceAt=0;sfSelected=null;sfPendingPlayer=false;sfMode='self';
+  sfFineVersion++;sfFineData=null;sfFineAt=0;sfFinePending=null;sfCtx=null;sfProfiles=null;sfDashboard=null;sfDrama=null;sfSelfEvidence=null;sfLeagueEvidence=null;sfLoadedAt=0;sfEvidenceAt=0;sfSelected=null;sfPendingPlayer=false;sfMode='self';
  }
 });
