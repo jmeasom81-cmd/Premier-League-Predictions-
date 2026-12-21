@@ -772,6 +772,7 @@ function mc3DrawTeam(data,warning=''){
   const entrant=projected[pos]||window.plpTeamDirectory?.find(x=>String(x.entrant_id)===mc3TeamSelection);
   if(entrant){
     dialog.querySelector('h2').textContent=(entrant.badge||'⚽')+' '+(entrant.team_name||entrant.manager_name||'Team');
+    dialog.querySelector('h2').dataset.nicknameFor=String(entrant.entrant_id);
     dialog.querySelector('p').textContent=(entrant.manager_name||'')+' · '+mc3FmtDay(Date.now());
   }
   const rows=mc3TeamRows(mc3TeamSnapshot,data);

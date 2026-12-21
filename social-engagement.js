@@ -1,5 +1,6 @@
 // Home-first activity, team navigation and shared emoji controls.
 import { plpSupabase as sb } from './plp-client.js?v=1';
+import {loadLeagueHistory,decorateNicknames} from './team-nicknames.js?v=1';
 const HOME='https://premier-league-predictions-ten.vercel.app/';
 const emojis=['👍','👏','😂','😭','🔥'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,7 +58,7 @@ async function loadDirectory(force=false){
    const {data,error}=await sb.from('league_standings_with_ai').select('entrant_id,entrant_type,team_name,manager_name,badge,total_points,exact_scores,correct_outcomes').eq('league_id',c.league);
    if(error)throw error;if(c!==context)return;
    directory=(data||[]).sort((a,b)=>Number(b.total_points)-Number(a.total_points)||Number(b.exact_scores)-Number(a.exact_scores)||Number(b.correct_outcomes)-Number(a.correct_outcomes)||String(a.team_name).localeCompare(String(b.team_name)));
-   window.plpTeamDirectory=directory;dirAt=Date.now();decorateTeams();
+   window.plpTeamDirectory=directory;dirAt=Date.now();decorateTeams();loadLeagueHistory(c.league,90000).catch(e=>console.warn('Team nicknames:',e));
  }catch(e){console.warn('Team directory:',e)}finally{dirBusy=false}
 }
 const norm=v=>String(v??'').normalize('NFKC').trim().toLocaleLowerCase('en-GB').replace(/\s+/g,' ');
@@ -140,7 +141,7 @@ async function refreshRx(force=false){
  for(const el of ensureVisibleSlots())renderRx(el,rxCache.get(key(el.dataset.socialKind,el.dataset.socialKey)));
  }catch(e){console.warn('Reactions:',e)}finally{rxBusy=false}
 }
-const renderSoon=()=>{clearTimeout(timer);timer=setTimeout(()=>{decorateTeams();renderHome();refreshRx(false);loadNews(false);loadDirectory(false)},180)};
+const renderSoon=()=>{clearTimeout(timer);timer=setTimeout(()=>{decorateTeams();decorateNicknames();renderHome();refreshRx(false);loadNews(false);loadDirectory(false)},180)};
 async function react(btn){
  const el=btn.closest('[data-social-kind]'),c=await ctx();if(!el||!c||btn.disabled)return;
  btn.disabled=true;
