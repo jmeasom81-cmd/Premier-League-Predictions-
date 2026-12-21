@@ -4,6 +4,7 @@ import { plpSupabase as uxSb } from './plp-client.js?v=1';
 
 let uxLeagueId = null;
 let tableRefreshing = false;
+let lastTable = null;
 let highlightRefreshing = false;
 let liveRefreshing = false;
 let liveRows = [];
@@ -16,7 +17,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 
 function addUxCss(){
-  document.getElementById('plp-live-scroll-css')?.remove();
+  if(document.getElementById('plp-live-scroll-css'))return;
 
   const st=document.createElement('style');
   st.id='plp-live-scroll-css';
@@ -68,6 +69,7 @@ function addUxCss(){
       background:transparent!important;
       min-height:100vh!important;
       padding-bottom:0!important;
+      width:100%;min-width:0;max-width:760px;
     }
 
     header{
@@ -75,6 +77,19 @@ function addUxCss(){
       z-index:3!important;
     }
 
+    html,body{max-width:100%;overflow-x:clip;}
+    #main{min-width:0;max-width:100%;}
+    #nav{position:fixed!important;max-width:100vw;box-sizing:border-box}
+    #nav button{min-width:0}
+    #main .plpOfficialTable{table-layout:fixed;width:100%;max-width:100%}
+    #main .plpOfficialTable th:first-child{width:8%}
+    #main .plpOfficialTable th:nth-child(2){width:53%}
+    #main .plpOfficialTable th:nth-child(3){width:12%}
+    #main .plpOfficialTable th:nth-child(4){width:12%}
+    #main .plpOfficialTable th:nth-child(5){width:15%}
+    #main .plpOfficialTable td:nth-child(2),#main .plpOfficialTable .plpTeamName{overflow-wrap:anywhere;min-width:0;max-width:100%;white-space:normal;}
+    #main .plpOfficialTable .plpNicknameButton{max-width:100%;}
+    @media(max-width:380px){#main .plpOfficialTable th{font-size:8px;padding-inline:2px}#main .plpOfficialTable td{padding-inline:2px}}
     main{
       position:relative!important;
       z-index:2!important;
@@ -84,7 +99,7 @@ function addUxCss(){
     main::after{
       content:"";
       display:block;
-      height:calc(100vh + 110px);
+      height:calc(82px + env(safe-area-inset-bottom));
       pointer-events:none;
     }
 
@@ -566,7 +581,7 @@ function addUxCss(){
       }
 
       main::after{
-        height:calc(100vh + 125px);
+        height:calc(82px + env(safe-area-inset-bottom));
       }
 
       #nav.plpLiveNavReady button{
@@ -624,7 +639,7 @@ function tableMarkup(rows){
   return `<thead><tr><th>#</th><th>Team</th><th class="num">Pts</th><th class="num">Exact</th><th class="num">Correct</th></tr></thead>
   <tbody>${sorted.map((r,i)=>`<tr>
     <td><b>${i+1}</b></td>
-    <td><b>${esc(r.badge||'⚽')} ${esc(r.team_name||r.manager_name||'Team')}</b>
+    <td><button type="button" class="plpTeamName" data-plp-team="${esc(r.entrant_id)}" aria-haspopup="dialog">${esc(r.badge||'⚽')} ${esc(r.team_name||r.manager_name||'Team')}</button>
       <div class="tiny">${r.entrant_type==='ai'?'AI · ':''}${esc(r.manager_name||'')}</div>
     </td>
     <td class="num"><b>${+r.total_points||0}</b></td>
@@ -633,47 +648,51 @@ function tableMarkup(rows){
   </tr>`).join('')}</tbody>`;
 }
 
-async function refreshTable(){
-  if(tableRefreshing || !isTableOpen()) return;
-  tableRefreshing=true;
-
-  try{
-    const lid=await getLeagueId();
-    if(!lid) return;
-
-    const {data,error}=await uxSb.from('league_standings_with_ai')
-      .select('*')
-      .eq('league_id',lid);
-
-    if(error) throw error;
-
-    const h2=[...document.querySelectorAll('#main .card h2')]
-      .find(x=>x.textContent.trim()==='League table');
-
-    const card=h2?.closest('.card');
-    const table=card?.querySelector('table');
-
-    if(table){
-      table.innerHTML=tableMarkup(data||[]);
-
-      let stamp=card.querySelector('.plpLiveStamp');
-      if(!stamp){
-        stamp=document.createElement('div');
-        stamp.className='plpLiveStamp';
-        card.appendChild(stamp);
-      }
-
-      stamp.textContent=`Live table · refreshed ${new Date().toLocaleTimeString(
-        'en-GB',{hour:'2-digit',minute:'2-digit'}
-      )}`;
-    }
-  }catch(e){
-    console.warn('Live table refresh:',e);
-  }finally{
-    tableRefreshing=false;
-  }
+function findOfficialTable(){
+ const h2=[...document.querySelectorAll('#main .card h2')].find(x=>x.textContent.trim()==='League table');
+ return h2?.closest('.card')?.querySelector('table')||null;
 }
-
+function updateOfficialTable(table,rows){
+ // Reconcile by entrant ID so expanded nicknames, focus and scroll position survive refreshes.
+ table.classList.add('plpOfficialTable');
+ const draft=document.createElement('table');draft.innerHTML=tableMarkup(rows);
+ const tbody=table.tBodies[0];
+ if(!tbody||!table.tHead){table.innerHTML=draft.innerHTML;return}
+ const oldRows=new Map([...tbody.rows].map(r=>[r.querySelector('[data-plp-team]')?.dataset.plpTeam,r]));
+ const keep=new Set();
+ for(const [i,next] of [...draft.tBodies[0].rows].entries()){
+  const id=next.querySelector('[data-plp-team]').dataset.plpTeam;
+  let existing=oldRows.get(id);
+  if(!existing||existing.cells.length!==5){existing=next}
+  else{
+   const btn=existing.querySelector('[data-plp-team]'),nextBtn=next.querySelector('[data-plp-team]');
+   if(btn.textContent!==nextBtn.textContent)btn.textContent=nextBtn.textContent;
+   const meta=existing.querySelector('.tiny'),nextMeta=next.querySelector('.tiny');
+   if(meta&&nextMeta&&meta.textContent!==nextMeta.textContent)meta.textContent=nextMeta.textContent;
+   for(const c of [0,2,3,4])if(existing.cells[c].textContent!==next.cells[c].textContent)existing.cells[c].innerHTML=next.cells[c].innerHTML;
+  }
+  keep.add(existing);
+  if(tbody.rows[i]!==existing)tbody.insertBefore(existing,tbody.rows[i]||null);
+ }
+ for(const row of [...tbody.rows])if(!keep.has(row))row.remove();
+}
+async function refreshTable(){
+ if(tableRefreshing||!isTableOpen())return;
+ const table=findOfficialTable();if(!table)return;
+ tableRefreshing=true;lastTable=table;table.classList.add('plpOfficialTable');
+ try{
+  const lid=await getLeagueId();if(!lid)return;
+  const {data,error}=await uxSb.from('league_standings_with_ai').select('*').eq('league_id',lid);
+  if(error)throw error;
+  if(!isTableOpen()||!table.isConnected||table!==findOfficialTable())return;
+  updateOfficialTable(table,data||[]);
+  const card=table.closest('.card');
+  let stamp=card.querySelector('.plpLiveStamp');
+  if(!stamp){stamp=document.createElement('div');stamp.className='plpLiveStamp';card.appendChild(stamp)}
+  const label=`Live table · refreshed ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  if(stamp.textContent!==label)stamp.textContent=label;
+ }catch(e){console.warn('Live table refresh:',e)}finally{tableRefreshing=false}
+}
 function youtubeSearch(home,away){
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(
     `${home} ${away} Premier League highlights Sky Sports`
@@ -713,7 +732,7 @@ async function refreshHistoryLinks(){
       const existing=card.querySelector('a[href*="youtube.com"]');
 
       if(existing){
-        existing.textContent='▶ YouTube highlights';
+        if(existing.textContent!=='▶ YouTube highlights')existing.textContent='▶ YouTube highlights';
         continue;
       }
 
@@ -1060,7 +1079,7 @@ async function renderLiveOverlay(force=false){
 async function openLiveCentre(){
   try{
     if(typeof window.openPLPMatchCentre!=='function'){
-      await import('./matchday-centre.js?v=10&boot=20261205c');
+      await import('./matchday-centre.js?v=14&boot=20261221a');
     }
     await import('./owner-live-score-control.js?v=1&boot=20261205b');
     // Final-result control is optional; its failure must not prevent live edits.
@@ -1179,7 +1198,7 @@ function scheduleEnhance(){
   scheduleEnhance.t=setTimeout(()=>{
     addUxCss();
 
-    if(isTableOpen()) refreshTable();
+    if(isTableOpen()&&findOfficialTable()!==lastTable) refreshTable();
     refreshHistoryLinks();
     injectLiveHome();
   },120);
@@ -1252,3 +1271,4 @@ try{
 
 scheduleEnhance();
 setTimeout(()=>syncLiveState(true),700);
+
