@@ -25,8 +25,9 @@ function cmcPoints(p,rh,ra){
   if(!p || p.home_score==null || p.away_score==null || rh==null || ra==null) return null;
   const ph=Number(p.home_score), pa=Number(p.away_score);
   rh=Number(rh); ra=Number(ra);
-  if(ph===rh && pa===ra) return 3;
-  return cmcOutcome(ph,pa)===cmcOutcome(rh,ra) ? 1 : 0;
+  const factor=p.christmas_joker?2:1;
+  if(ph===rh && pa===ra) return 3*factor;
+  return cmcOutcome(ph,pa)===cmcOutcome(rh,ra) ? factor : 0;
 }
 
 function cmcFmt(v){
@@ -132,8 +133,8 @@ async function cmcContext(){
 
 function cmcPill(pts){
   if(pts==null) return '<span class="cmcPts none">No pick</span>';
-  if(pts===3) return '<span class="cmcPts exact">3 pts</span>';
-  if(pts===1) return '<span class="cmcPts one">1 pt</span>';
+  if([3,6].includes(pts)) return `<span class="cmcPts exact">${pts} pts${pts===6?" · 🃏":""}</span>`;
+  if([1,2].includes(pts)) return `<span class="cmcPts one">${pts} pt${pts===2?"s · 🃏":""}</span>`;
   return '<span class="cmcPts zero">0 pts</span>';
 }
 

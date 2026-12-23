@@ -168,7 +168,7 @@ async function getResults(force=false){
 function analysisFor(h){
   const preds=(h.predictions||[]).filter(p=>p.home_score!==null && p.home_score!==undefined);
   const total=preds.length;
-  const exact=preds.filter(p=>+p.points===3).length;
+  const exact=preds.filter(p=>[3,6].includes(+p.points)).length;
   const correct=preds.filter(p=>+p.points>0).length;
   const zero=preds.filter(p=>+p.points===0).length;
 
@@ -246,8 +246,8 @@ function userStats(rows,userId){
     }
     const pts=Number(p.points)||0;
     points+=pts;
-    if(pts===3) exact++;
-    else if(pts===1) outcomes++;
+    if([3,6].includes(pts)) exact++;
+    else if([1,2].includes(pts)) outcomes++;
     else missed++;
   }
   return {points,exact,outcomes,missed,noPick};
@@ -258,8 +258,8 @@ function pointsMarkup(p){
     return `<span class="rhPts none">No pick</span>`;
   }
   const pts=Number(p.points)||0;
-  if(pts===3) return `<span class="rhPts exact">+3 pts · Exact</span>`;
-  if(pts===1) return `<span class="rhPts one">+1 pt · Outcome</span>`;
+  if([3,6].includes(pts)) return `<span class="rhPts exact">+${pts} pts · Exact${pts===6?' 🃏':''}</span>`;
+  if([1,2].includes(pts)) return `<span class="rhPts one">+${pts} pt${pts===2?'s':''} · Outcome${pts===2?' 🃏':''}</span>`;
   return `<span class="rhPts zero">0 pts</span>`;
 }
 

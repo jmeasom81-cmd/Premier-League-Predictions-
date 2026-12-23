@@ -73,8 +73,9 @@ const mc3Outcome=(h,a)=>+h>+a?'H':+h<+a?'A':'D';
 function mc3Points(p,h,a){
   if(!p||p.home_score==null||p.away_score==null||h==null||a==null)return null;
   const ph=+p.home_score,pa=+p.away_score,ah=+h,aa=+a;
-  if(ph===ah&&pa===aa)return 3;
-  return mc3Outcome(ph,pa)===mc3Outcome(ah,aa)?1:0;
+  const factor=p.christmas_joker?2:1;
+  if(ph===ah&&pa===aa)return 3*factor;
+  return mc3Outcome(ph,pa)===mc3Outcome(ah,aa)?factor:0;
 }
 
 function mc3Css(){
@@ -461,11 +462,11 @@ function mc3ExactImpossible(p,row){
 }
 function mc3PointsPill(pts,row,p){
   if(pts==null)return '<span class="mc3Pts none">No pick</span>';
-  const cls=pts===3?'exact':pts===1?'one':'zero';
+  const cls=[3,6].includes(pts)?'exact':[1,2].includes(pts)?'one':'zero';
   if(row.phase==='final')return `<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'}</span>`;
   const pill=`<span class="mc3Pts ${cls}">${pts} pt${pts===1?'':'s'} if it ends now</span>`;
   return mc3ExactImpossible(p,row)
-    ?`<div class="mc3PointsStatus">${pill}<span class="mc3ExactImpossible">3 points no longer possible</span></div>`
+    ?`<div class="mc3PointsStatus">${pill}<span class="mc3ExactImpossible">${p?.christmas_joker?6:3} points no longer possible</span></div>`
     :pill;
 }
 function mc3Breakdown(row){
@@ -673,8 +674,8 @@ function mc3Projection(data){
         if(pts==null)continue;
         const x=map.get(id);
         x.live_points+=pts;
-        if(pts===3)x.live_exacts++;
-        else if(pts===1)x.live_outcomes++;
+        if([3,6].includes(pts))x.live_exacts++;
+        else if([1,2].includes(pts))x.live_outcomes++;
       }
     }
 
