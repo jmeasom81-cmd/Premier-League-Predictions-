@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#241153">
 <!-- Update the release label and versioned URLs of modified modules on each release. -->
-<meta name="plp-release" content="2026.12.23-joker">
+<meta name="plp-release" content="2026.12.23-joker-2">
 <meta name="description" content="Private Premier League score predictions league for friends.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Premier League Predictions</title>
@@ -35,6 +35,17 @@
 .joker-pick b{font-size:12px}.joker-pick small{display:block;font-size:10px}
 .joker-btn{background:#08775c;color:#fff;border:1px solid #d8c68b;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:900;cursor:pointer}
 .joker-btn:disabled{opacity:.65;cursor:default}
+</style><style>
+#christmas-joker-dialog{width:calc(100% - 24px);max-width:480px;max-height:85dvh;overflow:auto;margin:auto;padding:0;border:1px solid #d7c17c;border-radius:22px;background:#fff;color:#17152c;box-shadow:0 24px 90px #0005;z-index:1000}
+#christmas-joker-dialog::backdrop{background:#17102cbd}
+#christmas-joker-dialog .jmodal-head{padding:17px 18px;background:linear-gradient(125deg,#064b3b,#0a6b50);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#christmas-joker-dialog .jmodal-head h2{font-size:19px;margin:0}
+#christmas-joker-dialog .jmodal-body{padding:16px 18px 20px}
+#christmas-joker-dialog .jmodal-score{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 8px;background:#f4f7f5;border-radius:14px;margin:12px 0}
+#christmas-joker-dialog .jmodal-score input{width:65px;height:52px;font-size:24px;text-align:center;border:1px solid #b7c7bd;border-radius:10px}
+#christmas-joker-dialog .jmodal-confirm{width:100%;padding:14px;margin-top:8px;font-size:15px}
+#christmas-joker-dialog .jmodal-close{border:0;background:#ffffff25;color:#fff;border-radius:10px;font-size:20px;padding:6px 11px}
+#christmas-joker-dialog select{width:100%;min-height:48px;padding:10px;border-radius:11px;border:1px solid #b7c7bd;color:#17152c;background:white;font:inherit}
 </style></head>
 <body>
 <div class="app">
@@ -100,7 +111,57 @@ function christmasJokerHeader(){
  const j=christmasJoker,selected=j?.selected_fixture_id;
  el.innerHTML='<div class="j-title">🎄 The Christmas Joker 🃏</div><div class="j-note">'+(selected?'✓ '+esc(j.selected_fixture_name||'Joker selected')+(j.locked?' · Locked':' · Selected'):'One match · Double points · 26–27 December only. '+(j?'Already predicted? Choose your Joker!':'Joker status unavailable — reopen to retry.'))+'</div><button class="joker-btn" onclick="openChristmasWeek()">'+(selected?'View your Joker':'Choose your Joker')+'</button>';
 }
-window.openChristmasWeek=()=>{selectedPredictionMatchweek=17;setView('predict')};
+window.openChristmasWeek=async()=>{
+ if(!christmasJokerPeriod()||membership?.role==='visitor')return;
+ let dlg=document.getElementById('christmas-joker-dialog');
+ if(!dlg){dlg=document.createElement('dialog');dlg.id='christmas-joker-dialog';dlg.setAttribute('aria-label','Choose your Christmas Joker');document.body.append(dlg)}
+ dlg.innerHTML='<div class="jmodal-head"><h2>🎄 Choose your Joker</h2><button type="button" class="jmodal-close" aria-label="Close" onclick="closeChristmasJoker()">×</button></div><div class="jmodal-body" id="jmodal-body"><p>Loading your Christmas fixtures…</p></div>';
+ if(!dlg.open)dlg.showModal();
+ const uid=currentUserId(),lid=membership?.league_id;
+ await loadChristmasJoker(lid,uid);
+ if(currentUserId()!==uid||!dlg.open)return;
+ christmasJokerHeader();
+ renderChristmasJokerDialog();
+};
+window.closeChristmasJoker=()=>{document.getElementById('christmas-joker-dialog')?.close()};
+window.christmasAllPredictions=()=>{closeChristmasJoker();selectedPredictionMatchweek=17;setView('predict')};
+function renderChristmasJokerDialog(){
+ const el=document.getElementById('jmodal-body');if(!el)return;
+ const j=christmasJoker;
+ const eligible=fixtures.filter(f=>christmasJokerFixture(f)&&state(f)==='open');
+ if(!j){el.innerHTML='<div class="error">Could not load your Joker status. Your predictions are safe.</div><button class="btn good" onclick="openChristmasWeek()">Retry</button>';return}
+ if(j.locked){el.innerHTML='<div class="success">🃏 Your Joker is locked: <b>'+esc(j.selected_fixture_name||'Your selected match')+'</b></div><button class="btn good" onclick="christmasAllPredictions()">All Matchweek 17 predictions</button>';return}
+ if(!eligible.length){el.innerHTML='<p>No Christmas fixtures are currently open.</p><button class="btn secondary" onclick="christmasAllPredictions()">View predictions</button>';return}
+ const selected=j.selected_fixture_id;
+ el.innerHTML='<p style="margin:0 0 12px;font-size:13px">Pick ONE match for <b>6 / 2 / 0 points</b>. Your other predictions stay unchanged.</p>'+(selected?'<div class="success">✓ Current Joker: '+esc(j.selected_fixture_name||'Selected')+'</div>':'')+'<label for="jmodal-fixture" style="display:block;font-weight:900;font-size:12px;margin:10px 0 5px">Choose a match</label><select id="jmodal-fixture" onchange="christmasJokerMatchChanged()"><option value="">Select a fixture…</option>'+eligible.map(f=>'<option value="'+esc(f.fixture_id)+'" '+(f.fixture_id===selected?'selected':'')+'>'+esc(f.home_team+' v '+f.away_team)+(hasOwnPick(f)?' · '+f.your_home_score+'–'+f.your_away_score:' · No prediction yet')+'</option>').join('')+'</select><div id="jmodal-pick"></div><button class="btn secondary" style="width:100%;margin-top:12px" onclick="christmasAllPredictions()">View all Matchweek 17 predictions</button>';
+ christmasJokerMatchChanged();
+}
+window.christmasJokerMatchChanged=()=>{
+ const id=document.getElementById('jmodal-fixture')?.value,el=document.getElementById('jmodal-pick'),f=fixtures.find(x=>x.fixture_id===id);
+ if(!el)return;if(!f){el.innerHTML='<p class="notice">Your score will appear here when you choose a match.</p>';return}
+ const saved=hasOwnPick(f),chosen=christmasJokerSelected(f);
+ el.innerHTML='<div class="notice" style="margin-top:12px">'+esc(fmt(f.kickoff_at))+' · Locks '+esc(fmt(f.prediction_lock_at))+'</div>'+(saved?'<div class="jmodal-score"><div><b>Your saved prediction</b><div style="font-size:29px;font-weight:950;text-align:center">'+f.your_home_score+' – '+f.your_away_score+'</div></div></div>':'<p class="notice" style="margin-top:12px">Enter your prediction for this match:</p><div class="jmodal-score"><input id="jmodal-home" type="number" inputmode="numeric" min="0" max="20" aria-label="Home goals" placeholder="0"><b>–</b><input id="jmodal-away" type="number" inputmode="numeric" min="0" max="20" aria-label="Away goals" placeholder="0"></div>')+'<div id="jmodal-message"></div><button id="jmodal-submit" class="joker-btn jmodal-confirm" '+(chosen?'disabled':'')+' onclick="submitChristmasJoker()">'+(chosen?'✓ Joker already selected':saved?'🃏 Play Joker':'🃏 Save prediction & play Joker')+'</button>';
+};
+window.submitChristmasJoker=async()=>{
+ if(christmasJokerBusy)return;
+ const id=document.getElementById('jmodal-fixture')?.value,f=fixtures.find(x=>x.fixture_id===id),msg=document.getElementById('jmodal-message'),btn=document.getElementById('jmodal-submit');
+ if(!f||!christmasJokerFixture(f)||state(f)!=='open'||christmasJoker?.locked)return;
+ const saved=hasOwnPick(f),h=document.getElementById('jmodal-home')?.value,a=document.getElementById('jmodal-away')?.value;
+ if(!saved&&(h===''||a===''||h==null||a==null||!Number.isInteger(+h)||!Number.isInteger(+a)||+h<0||+a<0||+h>20||+a>20)){msg.textContent='Enter both scores (0–20).';msg.className='error';return}
+ if(christmasJoker?.selected_fixture_id&&!confirm('Switch your Joker to '+f.home_team+' v '+f.away_team+'?'))return;
+ const uid=currentUserId(),lid=membership.league_id;let predictionSaved=false;
+ christmasJokerBusy=true;btn.disabled=true;btn.textContent='Saving…';
+ try{
+  if(!saved){const r=await sb.rpc('save_prediction',{p_fixture_id:id,p_home_score:+h,p_away_score:+a});if(r.error)throw r.error;predictionSaved=true;f.your_home_score=+h;f.your_away_score=+a}
+  const r=await sb.rpc('select_christmas_joker',{p_fixture_id:id});if(r.error)throw r.error;
+  await loadChristmasJoker(lid,uid);
+  if(christmasJoker?.selected_fixture_id!==id)throw Error('Joker confirmation unavailable. Please reopen to check.');
+  if(currentUserId()!==uid)return;
+  christmasJokerHeader();msg.className='success';msg.textContent='🎉 Christmas Joker confirmed! '+f.home_team+' v '+f.away_team+'.';btn.textContent='✓ Joker selected';
+  load().then(()=>{if(currentUserId()===uid)render()}).catch(console.warn);
+ }catch(e){msg.className='error';msg.textContent=(predictionSaved?'Prediction saved. ':'')+(e?.message||'Could not save Joker. Try again.');btn.disabled=false;btn.textContent='Retry'}
+ finally{christmasJokerBusy=false}
+};
 function christmasJokerWeek(){
  if(!christmasJokerPeriod()||membership?.role==='visitor')return '';
  const j=christmasJoker,status=j?.statuses||[],n=status.filter(x=>x.selected).length,selected=j?.selected_fixture_id;
