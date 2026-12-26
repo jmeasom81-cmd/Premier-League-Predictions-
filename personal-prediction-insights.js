@@ -178,7 +178,50 @@ export function habitSuggestion(rows,f,now=Date.now()){
  const ordered=[...weights].sort((a,b)=>b[1]-a[1]||(raw.get(b[0])||0)-(raw.get(a[0])||0)||a[0].localeCompare(b[0]));
  if(!ordered.length)return {pick:null,n:picked.length};
  const score=ordered[0][0].split(':').map(Number);
- return {pick:score,n:picked.length,homeN:home.length,awayN:away.length,homeMatches:home.filter(r=>orient(r,f.home_team,'home').join(':')===ordered[0][0]).length,awayMatches:away.filter(r=>orient(r,f.away_team,'away').join(':')===ordered[0][0]).length,overallMatches:raw.get(ordered[0][0])||0,pairN:pair.length};
+ return {pick:score,n:picked.length,homeN:home.length,awayN:away.length,homeMatches:home.filter(r=>orient(r,f.home_team,'home').join(':')===ordered[0][0]).length,awayMatches:away.filter(r=>orient(r,f.away_team,'away').join(':')===ordered[0][0]).length,overallMatches:raw.get(ordered[0][0])||0,pairN:pair.length,distribution:Object.fromEntries(ordered.map(([k,w])=>[k,w/ordered.reduce((sum,x)=>sum+x[1],0)]))};
+}
+// Football results drive score probabilities; personal preferences only break close ties.
+export function intelligentSuggestion(rows,f,now=Date.now()){
+ const source=[...new Map(earlierResults(rows,f,now).map((r,i)=>[r.fixture_id??i,r])).values()];
+ const habit=habitSuggestion(source,f,now),cutoff=Math.min(now,Date.parse(f.kickoff_at));
+ const home=source.filter(r=>r.home_team===f.home_team||r.away_team===f.home_team);
+ const away=source.filter(r=>r.home_team===f.away_team||r.away_team===f.away_team);
+ const evidence={n:habit.n,homeN:home.length,awayN:away.length};
+ if(source.length<24||home.length<3||away.length<3)
+  return {...evidence,pick:habit.pick,mode:habit.pick?'habit':'none'};
+ const weight=r=>Math.pow(.5,Math.max(0,(cutoff-Date.parse(r.kickoff_at))/86400000)/60);
+ let total=0,hs=0,as=0;
+ for(const r of source){const w=weight(r);total+=w;hs+=w*Number(r.actual_home);as+=w*Number(r.actual_away)}
+ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+ const lgH=clamp((hs+5*1.55)/(total+5),.7,2.5),lgA=clamp((as+5*1.22)/(total+5),.6,2.3);
+ const strengths=(rs,club,targetHome)=>{
+  let wSum=0,attack=0,defence=0;
+  for(const r of rs){
+   const atHome=r.home_team===club,w=weight(r)*(atHome===targetHome?1:.55);
+   wSum+=w;
+   attack+=w*Number(atHome?r.actual_home:r.actual_away)/(atHome?lgH:lgA);
+   defence+=w*Number(atHome?r.actual_away:r.actual_home)/(atHome?lgA:lgH);
+  }
+  return {attack:(attack+3)/(wSum+3),defence:(defence+3)/(wSum+3)};
+ };
+ const H=strengths(home,f.home_team,true),A=strengths(away,f.away_team,false);
+ const muH=clamp(lgH*H.attack*A.defence,.25,4.5),muA=clamp(lgA*A.attack*H.defence,.25,4.5);
+ const poisson=mu=>{const p=[Math.exp(-mu)];for(let i=1;i<=20;i++)p.push(p[i-1]*mu/i);return p};
+ const ph=poisson(muH),pa=poisson(muA),normal=ph.reduce((a,b)=>a+b,0)*pa.reduce((a,b)=>a+b,0);
+ const scores=[],outcomes={home:0,draw:0,away:0};
+ for(let h=0;h<ph.length;h++)for(let a=0;a<pa.length;a++){
+  const probability=ph[h]*pa[a]/normal,outcome=h>a?'home':h<a?'away':'draw';
+  outcomes[outcome]+=probability;scores.push({h,a,probability,outcome});
+ }
+ // Expected points = one for a correct outcome plus two extra for exact.
+ const influence=.08*Math.min(1,habit.n/15);
+ for(const score of scores){
+  score.expected=outcomes[score.outcome]+2*score.probability;
+  score.rank=score.expected+influence*(habit.distribution?.[score.h+':'+score.a]||0);
+ }
+ scores.sort((a,b)=>b.rank-a.rank||b.probability-a.probability||a.h+a.a-b.h-b.a);
+ const best=scores[0];
+ return {...evidence,pick:[best.h,best.a],mode:'model',outcomes,expectedPoints:best.expected,exactProbability:best.probability,meanHome:muH,meanAway:muA};
 }
 export function pickConsiderations(rows,f,h,a,now=Date.now()){
  const source=earlierResults(rows,f,now),s=senseCheck(source,f,h,a);
@@ -212,6 +255,19 @@ function guideSummary(check,ai){
  if(check.actual.n)fragments.push('This score occurred '+check.actual.exact+'/'+check.actual.n+' times this season');
  return '<div class="plpGuideHeading"><b>'+(ai?'AI performance check':'Things to consider')+'</b><span>'+esc(check.outcome)+'</span></div><ul>'+check.items.map(line=>'<li>'+esc(ai?line.replace(/^You have /,'The AI has ').replace(/^Your /,'The AI’s ').replace(/^Your predictions /,'The AI’s predictions ').replace('personal picks','AI picks'):line)+'</li>').join('')+'</ul>'+(fragments.length?'<div class="plpGuideEvidence">'+esc(fragments.join(' · '))+'</div>':'');
 }
+function applyDraftStatus(panel,f,h,a){
+ const card=panel.closest('.fixture'),status=card?.querySelector('[data-plp-pick-status]'),button=card?.querySelector('[data-plp-save-prediction]');
+ const base=savedKey(f),changed=h.value+':'+a.value!==base,hasEntry=h.value!==''||a.value!=='',valid=validScore(h.value)&&validScore(a.value);
+ const isDraft=base?changed:hasEntry;
+ if(status){
+  if(isDraft)status.innerHTML='<strong>'+(base?'UNSAVED CHANGES':'DRAFT – NOT SAVED')+'</strong><small>'+esc(base?'Your saved pick is '+base.replace(':','–')+'. Save changes to update it.':'This prediction is not saved and won’t count yet.')+'</small>';
+  else status.textContent=base?'✓ Saved prediction '+base.replace(':','–'):'No prediction saved';
+  status.classList.toggle('saved',!!base&&!changed);
+  status.classList.toggle('plpDraftStatus',isDraft);
+ }
+ card?.classList.toggle('plpHasDraft',isDraft);
+ if(button){button.textContent=base?(changed?'Save changes':'Update prediction'):'Save pick';button.setAttribute('aria-label',valid?'Save prediction for '+f.home_team+' vs '+f.away_team:'Enter both scores, then save prediction')}
+}
 async function drawGuide(panel,force=false){
  if(!panel?.isConnected)return;
  const f=window.getPLPPredictionFixture?.(panel.dataset.plpGuide),ctx=window.plpLeagueContext,key=guideContext(),ai=panel.dataset.plpGuideKind==='ai';
@@ -224,6 +280,7 @@ async function drawGuide(panel,force=false){
   const d=manualDrafts.get(draftKey);
   if(d.base===base){h.value=d.h;a.value=d.a;panel.dataset.plpGuideEdited='1'}else manualDrafts.delete(draftKey);
  }
+ if(!ai)applyDraftStatus(panel,f,h,a);
  const pickKey=ai?f.ai_home_score+':'+f.ai_away_score:h.value+':'+a.value;
  if(!force&&old.key===pickKey)return;
  const serial=(old.serial||0)+1;guideStates.set(panel,{key:pickKey,serial,initialised:true});
@@ -231,25 +288,28 @@ async function drawGuide(panel,force=false){
  try{
   const data=await getHistory(ctx,f.season,ai?'ai':'human');
   if(!stillHere())return;
-  const rows=data.rows,habit=ai?null:habitSuggestion(rows,f),latest=window.getPLPPredictionFixture?.(f.fixture_id);
+  const rows=data.rows,suggestion=ai?null:intelligentSuggestion(rows,f),latest=window.getPLPPredictionFixture?.(f.fixture_id);
   if(!ai&&(!latest||!editable(latest,h,a)||savedKey(latest)!==base)){panel.hidden=true;return}
   let draft=false;
-  if(!ai&&!base&&!panel.dataset.plpGuideEdited&&h.value===''&&a.value===''&&habit.pick){
-   h.value=String(habit.pick[0]);a.value=String(habit.pick[1]);panel.dataset.plpGuideAuto='1';draft=true;
+  if(!ai&&!base&&!panel.dataset.plpGuideEdited&&h.value===''&&a.value===''&&suggestion.pick){
+   h.value=String(suggestion.pick[0]);a.value=String(suggestion.pick[1]);panel.dataset.plpGuideAuto='1';draft=true;
    guideStates.set(panel,{key:h.value+':'+a.value,serial,initialised:true});
   }
   const hv=ai?f.ai_home_score:h.value,av=ai?f.ai_away_score:a.value,valid=validScore(hv)&&validScore(av);
   let html='';
   if(!ai){
-   const status=panel.closest('.fixture')?.querySelector('[data-plp-pick-status]');
-   if(status&&!base){status.textContent=valid?'Draft · not saved':'Enter your score';status.classList.remove('saved');status.classList.toggle('plpDraftStatus',valid)}
-   else if(status&&base){const changed=hv+':'+av!==base;status.textContent=changed?'Unsaved changes':'Your pick '+base.replace(':','–');status.classList.toggle('plpDraftStatus',changed);status.classList.toggle('saved',!changed)}
-   if(!base&&habit.pick){const score=habit.pick.join('–'),matches=habit.homeMatches+habit.awayMatches;
-    html+='<div class="plpGuideSuggest"><div><b>Likely pick for you: '+esc(score)+'</b><small>'+esc((habit.n<8?'Limited history · ':'')+'Based on '+habit.n+' past picks; '+habit.homeN+' involving '+f.home_team+', '+habit.awayN+' involving '+f.away_team+'.'+(habit.overallMatches?' You used '+score+' '+habit.overallMatches+' times overall.':matches?' Club-relative score patterns favoured this pick.':''))+'</small></div></div>';
-   }else if(!base&&!habit.pick){html+=note('Not enough personal history to suggest a score yet. Enter your own pick.')}
+   applyDraftStatus(panel,f,h,a);
+   if(!base&&suggestion.pick){
+    const score=suggestion.pick.join('–'),same=valid&&+hv===suggestion.pick[0]&&+av===suggestion.pick[1];
+    const details=suggestion.mode==='model'
+     ? 'Recent results, home/away form and goals scored/conceded. '+(suggestion.n>=3?'Your past picks break close ties. ':'')+'Estimated outcome: home '+pct(suggestion.outcomes.home,1)+' · draw '+pct(suggestion.outcomes.draw,1)+' · away '+pct(suggestion.outcomes.away,1)+'.'
+     : 'Limited football history; based on '+suggestion.n+' of your previous picks.';
+    html+='<div class="plpGuideSuggest"><b>'+esc((same?'Suggested score: ':'Original suggested score: ')+score)+'</b><small>'+esc(details)+'</small><small class="plpDraftInstruction">Edit either score if you wish. Tap Save pick to submit your score.</small></div>';
+   }else if(!base){html+=note('Not enough completed match history for a reliable draft. Enter your own score and tap Save pick.')}
+   
   }
   if(valid)html+=guideSummary(pickConsiderations(rows,f,+hv,+av),ai);
-  else if(base||habit.pick)html+=note('Enter both scores to see what to consider.');
+  else if(base||suggestion?.pick)html+=note('Enter both scores to see what to consider.');
   panel.innerHTML=html;
   if(draft){const sense=panel.closest('.fixture')?.querySelector('[data-pi-sense]');if(sense&&!sense.closest('details.slSenseFold:not([open])'))updateSense(sense)}
  }catch{
@@ -264,7 +324,7 @@ function attachGuide(){
   const t=e.target;if(!t?.matches?.('input[type="number"]')||!/^[ha]-/.test(t.id))return;
   const panel=t.closest('.plpPickEditable')?.querySelector('[data-plp-guide]'),f=window.getPLPPredictionFixture?.(panel?.dataset.plpGuide);
   if(!panel||!f)return;const [h,a]=guideInputs(f);if(!editable(f,h,a))return;
-  panel.dataset.plpGuideEdited='1';manualDrafts.set(guideContext()+'|'+String(f.fixture_id),{base:savedKey(f),h:h.value,a:a.value});const status=panel.closest('.fixture')?.querySelector('[data-plp-pick-status]');if(status){const base=savedKey(f),changed=h.value+':'+a.value!==base;status.textContent=base?(changed?'Unsaved changes':'Your pick '+base.replace(':','–')):(validScore(h.value)&&validScore(a.value)?'Draft · not saved':'Enter your score');status.classList.toggle('saved',!!base&&!changed);status.classList.toggle('plpDraftStatus',changed)}drawGuide(panel,true);
+  panel.dataset.plpGuideEdited='1';manualDrafts.set(guideContext()+'|'+String(f.fixture_id),{base:savedKey(f),h:h.value,a:a.value});applyDraftStatus(panel,f,h,a);drawGuide(panel,true);
  });
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-plp-guide-retry]');if(b)drawGuide(b.closest('[data-plp-guide]'),true)});
  window.addEventListener('plp:prediction-saved',e=>manualDrafts.delete(guideContext()+'|'+String(e.detail?.fixtureId)));

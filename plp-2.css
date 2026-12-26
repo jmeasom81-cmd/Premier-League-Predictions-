@@ -108,3 +108,18 @@ html[data-plp-theme="dark"] .plpGuideSuggest{background:#213b33;border-color:#39
 html[data-plp-theme="dark"] .plpDraftStatus{color:#ffe19a!important;background:#49381f}
 html[data-plp-theme="dark"] .plpPickCard .plpHubBtn{color:#e2d6ff!important}
 @media(max-width:360px){.plpPickCard .teams{gap:5px!important}.plpPickCard .teams .teamBtn{font-size:11px!important}.plpPickCard .score input{width:35px!important;height:44px!important}.plpPickGuide{padding:9px}.plpTickerMatch{flex-basis:126px!important}}
+
+/* A draft is not an entry: place a high-contrast warning immediately above Save pick. */
+.plpPickCard.plpHasDraft .factions{display:flex!important;flex-direction:column;align-items:stretch!important;gap:12px}
+.plpPickCard .plpDraftStatus{display:block!important;text-align:center;background:#fff0f0!important;border:2px solid #d82436;color:#b41224!important;border-radius:16px;padding:14px 8px!important;box-shadow:0 3px 12px #d8243614;line-height:1.3}
+.plpDraftStatus strong{display:block;font-size:clamp(16px,4.4vw,22px);font-weight:950;letter-spacing:.01em}
+.plpDraftStatus small{display:block;font-size:12px;font-weight:650;margin-top:5px}
+.plpPickCard.plpHasDraft [data-plp-save-prediction]{display:block;width:100%;min-height:48px;font-size:17px!important;font-weight:900!important;border-radius:12px;padding:12px!important}
+.plpPickCard .plpGuideSuggest{background:#f4f0ff;border:1px solid #d9cdeb;color:#352065}
+.plpPickCard .plpGuideSuggest small{color:#51416a}
+.plpDraftBadge{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.035em;color:#a01526;background:#ffe4e7;border-radius:4px;padding:3px 6px;margin-bottom:5px}
+.plpPickCard .plpDraftInstruction{font-weight:800;margin-top:7px}
+.plpPickCard.plpHasDraft .score input{border:2px solid #e0a9b1!important}
+html[data-plp-theme="dark"] .plpPickCard .plpDraftStatus{background:#421b26!important;color:#ffb6bf!important;border-color:#f16c7e}
+html[data-plp-theme="dark"] .plpPickCard .plpGuideSuggest{background:#302343;border-color:#5a477e;color:#ede2ff}
+html[data-plp-theme="dark"] .plpPickCard .plpGuideSuggest small{color:#dbcfef}
