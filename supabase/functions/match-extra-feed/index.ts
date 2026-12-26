@@ -27,16 +27,43 @@ async function stats(f:any){
  const home=parse(find(h)),away=parse(find(a)),rows=Object.keys(home).filter(k=>away[k]!=null).map(k=>({label:k,home:home[k],away:away[k]}));
  return {status:rows.length?"available":"unavailable",source:"ESPN",rows,reason:rows.length?null:"ESPN has not supplied match statistics.",updated_at:new Date().toISOString()};
 }
+async function talkSport(f:any){
+ const url="https://talksport.com/football/4536814/premier-league-radio-commentary-how-listen-talksport/";
+ const response=await fetch(url,{signal:AbortSignal.timeout(7000),headers:{Accept:"text/html"}});
+ if(!response.ok)throw Error("Schedule unavailable");
+ const html=await response.text();
+ const flat=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,"").replace(/<\/(?:p|h[1-6]|li|div|section|article|tr)>|<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&#8211;|&ndash;/gi,"–");
+ const start=flat.search(/Upcoming Premier League games on talkSPORT/i);
+ if(start<0)throw Error("No fixture listing");
+ const after=flat.slice(start),end=after.search(/How to listen to the Premier League live on talkSPORT/i);
+ const block=end>0?after.slice(0,end):after.slice(0,13000);
+ const kickoff=new Date(f.kickoff_at),dateParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(kickoff);
+ const part=(type:string)=>dateParts.find(x=>x.type===type)?.value||"";
+ const marker=new RegExp("\\b"+part("weekday")+"\\s+"+part("day")+"(?:st|nd|rd|th)?\\s+"+part("month")+"\\b","i");
+ const sections=block.split(/(?=\b(?:MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)\s+\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\b)/gi);
+ for(const section of sections){
+  if(!marker.test(section))continue;
+  const time=part("hour")+":"+part("minute"),lines=section.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i];
+   if(line.includes(time)&&both(line,f)&&/\btalkSPORT(?:\s*2)?\s+EXCLUSIVE\b/i.test(line)){
+    const two=/\btalkSPORT\s*2\s+EXCLUSIVE\b/i.test(line);
+    return [{station:two?"talkSPORT 2":"talkSPORT",title:line.slice(0,180),url:"https://talksport.com/",source_url:url,source:"Official talkSPORT fixture schedule"}];
+   }
+  }
+ }
+ return [];
+}
 async function radio(f:any){
  const date=dateUK(f.kickoff_at), stations=[["bbc_radio_five_live","BBC Radio 5 Live","fivelive"],["bbc_radio_five_live_sports_extra","BBC Radio 5 Sports Extra","5livesportsextra"]];
- const checks=await Promise.allSettled(stations.map(async([id,name,slug])=>{
+ const checks=await Promise.allSettled([talkSport(f),...stations.map(async([id,name,slug])=>{
   const url="https://www.bbc.co.uk/programmes/schedules/"+slug+"/"+date.replace(/-/g,"/")+".json";
   const d=await json(url);const entries=d.schedule?.day?.broadcasts;
   if(!Array.isArray(entries))throw Error("No programme schedule");
   return entries.filter((b:any)=>{const p=b.programme||{};const title=[p.display_titles?.title,p.display_titles?.subtitle,p.title,p.short_synopsis,p.medium_synopsis].filter(Boolean).join(" ");return both(title,f)&&/commentary|live football|live coverage/i.test(title)&&Date.parse(b.start)<=Date.parse(f.kickoff_at)+30*60000&&Date.parse(b.end)>=Date.parse(f.kickoff_at)}).map((b:any)=>({station:name,title:b.programme?.display_titles?.subtitle||b.programme?.title||"Match commentary",url:"https://www.bbc.co.uk/sounds/play/live:"+id,source_url:url.replace(/\.json$/,""),source:"BBC published schedule"}));
- }));
+ })]);
  const listings=checks.flatMap(x=>x.status==="fulfilled"?x.value:[]);
- return {status:listings.length?"confirmed":checks.every(x=>x.status==="rejected")?"unavailable":"not_found",listings,source:"BBC published programme schedules",updated_at:new Date().toISOString()};
+ return {status:listings.length?"confirmed":checks.every(x=>x.status==="rejected")?"unavailable":"not_found",listings,source:"BBC and talkSPORT published schedules",updated_at:new Date().toISOString()};
 }
 async function youtube(f:any,key:string){
  const q=f.home_team+" "+f.away_team+" watchalong";
@@ -61,7 +88,7 @@ Deno.serve(async(req)=>{
   const {data:member}=await admin.from("league_members").select("user_id").eq("league_id",f.league_id).eq("user_id",user.id).eq("status","active").maybeSingle();
   if(!member)return reply({error:"Not a league member"},403);
   const now=Date.now(),delta=now-Date.parse(f.kickoff_at),stamp=dateUK(f.kickoff_at);
-  const base="match-extra:v1:"+f.id+":"+stamp+":";
+  const base="match-extra:v2:"+f.id+":"+stamp+":";
   const cached=async(section:string,ttl:number,run:()=>Promise<any>)=>{
    const k=base+section;const {data:old}=await admin.from("live_score_cache").select("payload,expires_at").eq("cache_key",k).maybeSingle();
    if(old&&Date.parse(old.expires_at)>now)return old.payload;
