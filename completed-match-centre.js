@@ -268,7 +268,7 @@ async function cmcOpenCompleted(fixtureId){
 }
 
 window.openPLPMatchCentre = function(fixtureId){
-  if(fixtureId) return cmcOpenCompleted(fixtureId);
+  if(fixtureId) return typeof window.openPLPMatchHub==='function'?window.openPLPMatchHub(fixtureId):cmcOpenCompleted(fixtureId);
   if(typeof cmcLiveOpen==='function') return cmcLiveOpen();
 };
 

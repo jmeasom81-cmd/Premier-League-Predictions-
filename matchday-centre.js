@@ -164,6 +164,7 @@ function mc3Css(){
     .mc3Person:first-child{border-top:0}
     .mc3PersonName{font-size:10.5px;font-weight:950;color:#2f2940;min-width:0}
     .mc3PersonName small{display:block;font-size:8px;color:#827e8d;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mc3HubLink{width:100%;border:1px solid #cfbce8;background:#f7f2ff;color:#4c2c83;border-radius:10px;padding:9px;font-size:12px;font-weight:950;cursor:pointer;margin:8px 0}.mc3HubLink:focus-visible{outline:3px solid #efbe54}
     .mc3Pick{font-size:10px;font-weight:950;color:#4b4658;white-space:nowrap}
 
     .mc3Table{background:#fff;border:1px solid #ded8eb;border-radius:19px;padding:13px;margin-top:14px}
@@ -594,12 +595,13 @@ function mc3Game(row){
         <div class="mc3Pill ${status.cls}">${mc3Esc(status.label)}</div>
       </div>
 
-      <div class="mc3Fixture">
+      <div class="mc3Fixture" ${h.fixture_id?`role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="window.openPLPMatchHub?.('${mc3Esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`: ''}>
         <div class="mc3Team">${mc3Esc(h.home_team||row.home_team)}</div>
         <div class="mc3ScoreWrap">${centre}</div>
         <div class="mc3Team away">${mc3Esc(h.away_team||row.away_team)}</div>
       </div>
 
+      ${h.fixture_id?`<button class="mc3HubLink" type="button" onclick="window.openPLPMatchHub?.('${mc3Esc(h.fixture_id)}')">📊 Open Match Hub · insights, media &amp; club stats ›</button>`:''}
       ${row.manual_override?
         `<div style="background:#eafaf3;color:#20674c;padding:8px 10px;margin:8px 0;border-radius:10px;font-size:10px;font-weight:850">✍️ Owner live update · ${mc3Esc(mc3FmtTime(row.manual_updated_at))} · provisional</div>`:''}
       ${mc3Data?.manual?.is_owner&&(mc3Data.manual.eligible||[]).some(e=>String(e.fixture_id)===String(h.fixture_id))
@@ -1158,6 +1160,7 @@ function mc3Schedule(){
 }
 
 mc3Css();
+window.getPLPMatchHubData=async(force=false)=>{const d=await mc3Fetch(force,false);return d?{rows:d.rows||[],standings:d.standings||[]}:null;};
 window.openPLPMatchCentre=mc3Open;
 window.openPLPLiveCentre=mc3Open;
 window.getPLPManualLiveContext=()=>({manual:mc3Data?.manual||null,rows:(mc3Data?.rows||[]).map(x=>({

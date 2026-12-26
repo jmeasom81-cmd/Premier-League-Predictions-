@@ -215,7 +215,7 @@ function gameMarkup(h,latest=false){
   const a=analysisFor(h);
   return `<div class="rhGame ${latest?'latest':''}">
     <div class="rhMeta">MW${esc(h.matchweek)} · ${esc(fmt(h.kickoff_at))}</div>
-    <div class="rhFixture">
+    <div class="rhFixture" role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="(window.openPLPMatchHub||window.openPLPMatchCentre)?.('${esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
       <div class="rhTeam">${esc(h.home_team)}</div>
       <div><div class="rhScore">${esc(h.result_home_score)}–${esc(h.result_away_score)}</div><div class="rhFT">Full time</div></div>
       <div class="rhTeam away">${esc(h.away_team)}</div>
@@ -227,7 +227,7 @@ function gameMarkup(h,latest=false){
     </div>
     ${a.line?`<div class="rhLine">${esc(a.line)}</div>`:''}
     <div class="rhActions">
-      <button class="rhPrimary" onclick="window.openPLPMatchCentre&&window.openPLPMatchCentre('${esc(h.fixture_id)}')">📊 Match Centre</button>
+      <button class="rhPrimary" onclick="(window.openPLPMatchHub||window.openPLPMatchCentre)?.('${esc(h.fixture_id)}')">📊 Match Hub</button>
       <a class="rhLink" href="${esc(youtubeUrl(h))}" target="_blank" rel="noopener">${h.highlight_url?'▶ Watch highlights':'▶ Find highlights'}</a>
     </div>
   </div>`;
@@ -447,19 +447,19 @@ async function injectLatestHome(){
     const card=document.createElement('div');
     card.className='card rhLatestHome';
     card.innerHTML=`<div class="rhHomeTitle"><h2>⚽ Latest result</h2><span class="tiny">MW${esc(h.matchweek)} · Full time</span></div>
-      <div class="rhFixture">
+      <div class="rhFixture" role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="(window.openPLPMatchHub||window.openPLPMatchCentre)?.('${esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
         <div class="rhTeam">${esc(h.home_team)}</div>
         <div><div class="rhScore">${esc(h.result_home_score)}–${esc(h.result_away_score)}</div><div class="rhFT">Full time</div></div>
         <div class="rhTeam away">${esc(h.away_team)}</div>
       </div>
       ${a.line?`<div class="rhLine">${esc(a.line)}</div>`:''}
       <div class="rhActions">
-        <button class="rhPrimary">📊 Match Centre</button>
+        <button class="rhPrimary">📊 Match Hub</button>
         <button class="btn secondary small rhAllResults">My results</button>
         <a class="rhLink" href="${esc(youtubeUrl(h))}" target="_blank" rel="noopener">${h.highlight_url?'▶ Highlights':'▶ Find highlights'}</a>
       </div>`;
 
-    card.querySelector('.rhPrimary').onclick=()=>window.openPLPMatchCentre?.(h.fixture_id);
+    card.querySelector('.rhPrimary').onclick=()=>(window.openPLPMatchHub||window.openPLPMatchCentre)?.(h.fixture_id);
     card.querySelector('.rhAllResults').onclick=openResults;
 
     const status=main.querySelector('.predictionStatus.plpEnhancer');
