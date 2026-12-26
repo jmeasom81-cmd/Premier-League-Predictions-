@@ -302,9 +302,9 @@ async function drawGuide(panel,force=false){
    if(!base&&suggestion.pick){
     const score=suggestion.pick.join('–'),same=valid&&+hv===suggestion.pick[0]&&+av===suggestion.pick[1];
     const details=suggestion.mode==='model'
-     ? 'Recent results, home/away form and goals scored/conceded. '+(suggestion.n>=3?'Your past picks break close ties. ':'')+'Estimated outcome: home '+pct(suggestion.outcomes.home,1)+' · draw '+pct(suggestion.outcomes.draw,1)+' · away '+pct(suggestion.outcomes.away,1)+'.'
-     : 'Limited football history; based on '+suggestion.n+' of your previous picks.';
-    html+='<div class="plpGuideSuggest"><b>'+esc((same?'Suggested score: ':'Original suggested score: ')+score)+'</b><small>'+esc(details)+'</small><small class="plpDraftInstruction">Edit either score if you wish. Tap Save pick to submit your score.</small></div>';
+     ? 'Based on recent results, home/away form and goals scored/conceded. '+(suggestion.n>=3?'Personalised using your own '+suggestion.n+' past predictions to help choose between close score suggestions. ':'Not enough personal prediction history yet; this draft uses football results only. ')+'Estimated outcome: home '+pct(suggestion.outcomes.home,1)+' · draw '+pct(suggestion.outcomes.draw,1)+' · away '+pct(suggestion.outcomes.away,1)+'.'
+     : 'Limited football history; this personal draft uses your own '+suggestion.n+' previous predictions.';
+    html+='<div class="plpGuideSuggest"><b>'+esc((same?'Your personal draft: ':'Your original personal draft: ')+score)+'</b><small>'+esc(details)+'</small><small class="plpDraftInstruction">Edit either score if you wish. Tap Save pick to submit your score.</small></div>';
    }else if(!base){html+=note('Not enough completed match history for a reliable draft. Enter your own score and tap Save pick.')}
    
   }
