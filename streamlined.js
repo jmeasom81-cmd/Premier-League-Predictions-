@@ -10,7 +10,7 @@ html body.plpVisitor #nav.slNav.slNav.slNav button[data-v="predict"]{display:non
 #nav.slNav:has(.mcNav.active,.resultsHubNav.active,.plpLiveNav.active) .slMatchday,#nav.slNav:has([data-v="stats"].active) [data-v="table"],#nav.slNav:has([data-v="ai"].active,[data-v="chat"].active) [data-v="more"]{color:#4b269d!important;background:#ede7fb!important}
 .slMatchday.slLive i{color:#b52c3c}
 html body #nav.slNav.slNav.slNav button.active{color:#4b269d!important;background:#efe8fb!important;border-radius:12px}
-html body #nav.slNav.slNav.slNav button i{font-size:20px!important}
+html body #nav.slNav.slNav.slNav button i{font-size:0!important}
 html body #nav.slNav.slNav.slNav{padding:5px 5px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #27164b11}
 #main .plpOfficialTable tbody tr:nth-child(even){background:#f8f6fc}
 #main .plpOfficialTable td{padding-top:10px;padding-bottom:10px}
@@ -45,7 +45,7 @@ let queued=false;
 function sync(){
  queued=false;if(!nav||!main)return;
  if(!nav.classList.contains('slNav'))nav.classList.add('slNav');
- let match=nav.querySelector('.slMatchday');if(!match){match=document.createElement('button');match.type='button';match.className='slMatchday';match.innerHTML='<i>⚽</i>Matchday';match.onclick=()=>invoke('openPLPMatchCentre');nav.appendChild(match)}
+ let match=nav.querySelector('.slMatchday');if(!match){match=document.createElement('button');match.type='button';match.className='slMatchday';match.innerHTML='<i aria-hidden="true"></i>Matchday';match.onclick=()=>invoke('openPLPMatchCentre');nav.appendChild(match)}
  const live=!!nav.querySelector('.mcNav.livePhase');if(match.classList.contains('slLive')!==live)match.classList.toggle('slLive',live);
  const active=nav.querySelector('button[data-v].active')?.dataset.v;
  const kind=['table','stats'].includes(active)?'league':['ai','chat','more'].includes(active)?'more':null;

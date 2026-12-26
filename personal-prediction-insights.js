@@ -65,7 +65,7 @@ function render(f,payload,kind='human'){
  if(season.missed)top+=note(season.missed+' completed fixture'+(season.missed===1?' was':'s were')+' not predicted.');
  const insights=card(ai?'AI season':'Your season',top)+clubCard(home,season,f.home_form,ai)+clubCard(away,season,f.away_form,ai);
  const h2h=Array.isArray(f.h2h)?f.h2h.slice(0,5):[];
- return insights+card('Head-to-head', '<h5>'+(ai?'AI':'Your')+' prediction history for this pairing</h5>'+recent(meetings,ai)+(h2h.length?'<h5>Previous competitive meetings</h5>'+h2h.map(m=>line((m.home_team||'')+' v '+(m.away_team||'')+' · '+date(m.date),m.home_score+'–'+m.away_score)).join(''):note('No older competitive meetings available in this dataset.')))+note(ai?'Based only on eligible AI predictions published before the deadline and completed official results. Historical patterns are not guarantees.':'Private to your account. Based on completed official results and your saved scores. Historical patterns are not guarantees and no score is automatically selected.');
+ return insights+card('Head-to-head', '<h5>'+(ai?'AI':'Your')+' prediction history for this pairing</h5>'+recent(meetings,ai)+(h2h.length?'<h5>Previous competitive meetings</h5>'+h2h.map(m=>line((m.home_team||'')+' v '+(m.away_team||'')+' · '+date(m.date),m.home_score+'–'+m.away_score)).join(''):note('No older competitive meetings available in this dataset.')))+note(ai?'Based only on eligible AI predictions published before the deadline and completed official results. Historical patterns are not guarantees.':'Private to your account. Based on completed official results and your saved scores. Historical patterns are not guarantees. Suggested scores are editable drafts and are never automatically saved.');
 }
 async function getHistory(ctx,season,kind='human'){
  const key=ctx.userId+'|'+ctx.leagueId+'|'+season+'|'+kind,now=Date.now(),old=cache.get(key),generation=epoch;
@@ -139,14 +139,140 @@ function attachSense(){
  const scan=node=>{if(node.nodeType!==1)return;const update=p=>{if(!p.closest('details.slSenseFold:not([open])'))updateSense(p)};if(node.matches?.('[data-pi-sense]'))update(node);node.querySelectorAll?.('[data-pi-sense]').forEach(update)};
  scan(main);
  new MutationObserver(records=>{for(const record of records)for(const n of record.addedNodes)scan(n)}).observe(main,{childList:true,subtree:true});
- document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('input[type="number"]')&&/^[ha]-/.test(t.id)){const p=t.closest('.fixture')?.querySelector('[data-pi-sense]');if(p){const fold=p.closest('.slSenseFold');if(fold)fold.open=true;updateSense(p)}}});
+ document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('input[type="number"]')&&/^[ha]-/.test(t.id)){const p=t.closest('.fixture')?.querySelector('[data-pi-sense]');if(p){const fold=p.closest('.slSenseFold');if(!fold||fold.open)updateSense(p)}}});
  document.addEventListener('toggle',e=>{if(e.target?.matches?.('details.slSenseFold')&&e.target.open){const p=e.target.querySelector('[data-pi-sense]');if(p)updateSense(p)}},true);
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pi-sense-retry]');if(b)updateSense(b.closest('[data-pi-sense]'),true)});
 }
 
+
+// Pick guide: predicts the player's habits, not the result. Only completed, previously
+// submitted personal picks are considered. Drafts are never written to any database.
+export function earlierResults(rows,f,now=Date.now()){
+ const cutoff=Math.min(Date.parse(f.kickoff_at),now);
+ if(!Number.isFinite(cutoff))return [];
+ return rows.filter(r=>String(r.fixture_id)!==String(f.fixture_id)&&Date.parse(r.kickoff_at)<cutoff&&validScore(r.actual_home)&&validScore(r.actual_away));
+}
+export function habitSuggestion(rows,f,now=Date.now()){
+ const source=earlierResults(rows,f,now),picked=source.filter(r=>hasPick(r)&&validScore(r.predicted_home)&&validScore(r.predicted_away));
+ if(picked.length<3)return {pick:null,n:picked.length};
+ const home=picked.filter(r=>r.home_team===f.home_team||r.away_team===f.home_team);
+ const away=picked.filter(r=>r.home_team===f.away_team||r.away_team===f.away_team);
+ const pair=picked.filter(r=>(r.home_team===f.home_team&&r.away_team===f.away_team)||(r.home_team===f.away_team&&r.away_team===f.home_team));
+ const ageWeight=r=>1+.5*Math.pow(.5,Math.max(0,(now-Date.parse(r.kickoff_at))/86400000)/45);
+ const orient=(r,club,side)=>{const same=side==='home'?r.home_team===club:r.away_team===club;return same?[+r.predicted_home,+r.predicted_away]:[+r.predicted_away,+r.predicted_home]};
+ const weights=new Map(),raw=new Map();
+ const add=(rs,weight,club,side)=>{
+  if(!rs.length||!weight)return;
+  const dist=new Map();let total=0;
+  for(const r of rs){
+   const target=club?orient(r,club,side):[+r.predicted_home,+r.predicted_away],key=target.join(':');
+   const venue=club&&(side==='home'?r.home_team===club:r.away_team===club),w=ageWeight(r)*(venue?1.9:1);
+   dist.set(key,(dist.get(key)||0)+w);total+=w;
+   if(!club)raw.set(key,(raw.get(key)||0)+1);
+  }
+  for(const [key,w] of dist)weights.set(key,(weights.get(key)||0)+weight*w/total);
+ };
+ add(picked,.32,null,null);add(home,.34*Math.min(1,home.length/7),f.home_team,'home');add(away,.34*Math.min(1,away.length/7),f.away_team,'away');
+ // A previous pairing is useful, but a single game must not dominate.
+ add(pair,.16*Math.min(1,pair.length/3),f.home_team,'home');
+ const ordered=[...weights].sort((a,b)=>b[1]-a[1]||(raw.get(b[0])||0)-(raw.get(a[0])||0)||a[0].localeCompare(b[0]));
+ if(!ordered.length)return {pick:null,n:picked.length};
+ const score=ordered[0][0].split(':').map(Number);
+ return {pick:score,n:picked.length,homeN:home.length,awayN:away.length,homeMatches:home.filter(r=>orient(r,f.home_team,'home').join(':')===ordered[0][0]).length,awayMatches:away.filter(r=>orient(r,f.away_team,'away').join(':')===ordered[0][0]).length,overallMatches:raw.get(ordered[0][0])||0,pairN:pair.length};
+}
+export function pickConsiderations(rows,f,h,a,now=Date.now()){
+ const source=earlierResults(rows,f,now),s=senseCheck(source,f,h,a);
+ const picked=source.filter(hasPick),overall=s.baseline.n?s.baseline.correct/s.baseline.n:null;
+ const same=s.sameOutcome,own=s.exact;
+ const evidence=[];
+ if(same.n>=5&&overall!==null){
+  const delta=same.correct/same.n-overall;
+  evidence.push({text:'Your '+s.outcome.toLowerCase()+' calls: '+same.correct+'/'+same.n+' correct ('+pct(same.correct,same.n)+'), vs '+pct(s.baseline.correct,s.baseline.n)+' overall.'+(delta<=-.1?' Reconsider the winner.':delta>=.1?' This is one of your stronger outcomes.':'')});
+ }else if(same.n>0)evidence.push({text:'Your '+s.outcome.toLowerCase()+' calls: '+same.correct+'/'+same.n+' correct. Small sample — take care.'});
+ const profiles=[{c:s.homeProfile,goal:h},{c:s.awayProfile,goal:a}];
+ const biases=profiles.filter(x=>x.c.n>=4).map(({c,goal})=>({club:c.club,n:c.n,diff:c.predFor-c.actualFor,goal,actual:c.actualFor})).filter(b=>Math.abs(b.diff)>=.35).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff));
+ if(biases.length){
+  const b=biases[0],adjust=b.diff<0&&b.goal<b.actual?' Consider giving them another goal.':b.diff>0&&b.goal>b.actual?' Consider reducing their goal total.':' Recheck their goal total.';
+  evidence.unshift({text:'You have '+(b.diff>0?'overestimated':'underestimated')+' '+b.club+'’s goals by '+f1(Math.abs(b.diff))+' per game ('+b.n+' picks).'+adjust});
+ }else if(picked.length>=5&&Math.abs(s.baseline.predictedGoals-s.baseline.actualGoals)>=.35){
+  const diff=s.baseline.predictedGoals-s.baseline.actualGoals;evidence.unshift({text:'Your predictions average '+f1(s.baseline.predictedGoals)+' goals, actual games '+f1(s.baseline.actualGoals)+'. Consider '+(diff>0?'a lower':'a higher')+' goal total.'});
+ }
+ if(!evidence.length&&picked.length<5)evidence.push({text:'Not enough completed personal picks yet for a reliable trend. Use club form and your own judgement.'});
+ if(!evidence.length)evidence.push({text:'No clear goals bias in your completed predictions. Check the club form before deciding.'});
+ return {outcome:s.outcome,exact:own,actual:s.league,baseline:s.baseline,items:evidence.slice(0,2).map(x=>x.text)};
+}
+const guideStates=new WeakMap(),manualDrafts=new Map();
+const guideContext=()=>{const c=window.plpLeagueContext;return c?.userId&&c?.leagueId?String(c.userId)+'|'+String(c.leagueId):''};
+const savedKey=f=>f.your_home_score!=null&&f.your_away_score!=null?String(f.your_home_score)+':'+String(f.your_away_score):'';
+const editable=(f,h,a)=>!!h&&!!a&&!h.disabled&&!a.disabled&&Date.now()>=Date.parse(f.prediction_open_at)&&Date.now()<Date.parse(f.prediction_lock_at)&&!['completed','postponed','cancelled'].includes(f.fixture_status)&&f.result_home_score==null&&f.result_away_score==null;
+const guideInputs=f=>[document.getElementById('h-'+f.fixture_id),document.getElementById('a-'+f.fixture_id)];
+function guideSummary(check,ai){
+ const fragments=[];
+ if(check.exact.n)fragments.push('Exact: '+check.exact.correct+'/'+check.exact.n+' previous calls');
+ if(check.actual.n)fragments.push('This score occurred '+check.actual.exact+'/'+check.actual.n+' times this season');
+ return '<div class="plpGuideHeading"><b>'+(ai?'AI performance check':'Things to consider')+'</b><span>'+esc(check.outcome)+'</span></div><ul>'+check.items.map(line=>'<li>'+esc(ai?line.replace(/^You have /,'The AI has ').replace(/^Your /,'The AI’s ').replace(/^Your predictions /,'The AI’s predictions ').replace('personal picks','AI picks'):line)+'</li>').join('')+'</ul>'+(fragments.length?'<div class="plpGuideEvidence">'+esc(fragments.join(' · '))+'</div>':'');
+}
+async function drawGuide(panel,force=false){
+ if(!panel?.isConnected)return;
+ const f=window.getPLPPredictionFixture?.(panel.dataset.plpGuide),ctx=window.plpLeagueContext,key=guideContext(),ai=panel.dataset.plpGuideKind==='ai';
+ if(!f||!key||(!ai&&ctx.role==='visitor'))return;
+ if(ai&&(f.ai_home_score==null||f.ai_away_score==null||!f.ai_published_at||Date.parse(f.ai_published_at)>Date.now())){panel.hidden=true;return}
+ const [h,a]=ai?[null,null]:guideInputs(f),base=savedKey(f),draftKey=key+'|'+String(f.fixture_id),old=guideStates.get(panel)||{};
+ if(!ai&&!editable(f,h,a)){panel.hidden=true;return}
+ panel.hidden=false;
+ if(!ai&&!old.initialised&&manualDrafts.has(draftKey)){
+  const d=manualDrafts.get(draftKey);
+  if(d.base===base){h.value=d.h;a.value=d.a;panel.dataset.plpGuideEdited='1'}else manualDrafts.delete(draftKey);
+ }
+ const pickKey=ai?f.ai_home_score+':'+f.ai_away_score:h.value+':'+a.value;
+ if(!force&&old.key===pickKey)return;
+ const serial=(old.serial||0)+1;guideStates.set(panel,{key:pickKey,serial,initialised:true});
+ const generation=epoch,stillHere=()=>panel.isConnected&&guideStates.get(panel)?.serial===serial&&generation===epoch&&guideContext()===key;
+ try{
+  const data=await getHistory(ctx,f.season,ai?'ai':'human');
+  if(!stillHere())return;
+  const rows=data.rows,habit=ai?null:habitSuggestion(rows,f),latest=window.getPLPPredictionFixture?.(f.fixture_id);
+  if(!ai&&(!latest||!editable(latest,h,a)||savedKey(latest)!==base)){panel.hidden=true;return}
+  let draft=false;
+  if(!ai&&!base&&!panel.dataset.plpGuideEdited&&h.value===''&&a.value===''&&habit.pick){
+   h.value=String(habit.pick[0]);a.value=String(habit.pick[1]);panel.dataset.plpGuideAuto='1';draft=true;
+   guideStates.set(panel,{key:h.value+':'+a.value,serial,initialised:true});
+  }
+  const hv=ai?f.ai_home_score:h.value,av=ai?f.ai_away_score:a.value,valid=validScore(hv)&&validScore(av);
+  let html='';
+  if(!ai){
+   const status=panel.closest('.fixture')?.querySelector('[data-plp-pick-status]');
+   if(status&&!base){status.textContent=valid?'Draft · not saved':'Enter your score';status.classList.remove('saved');status.classList.toggle('plpDraftStatus',valid)}
+   else if(status&&base){const changed=hv+':'+av!==base;status.textContent=changed?'Unsaved changes':'Your pick '+base.replace(':','–');status.classList.toggle('plpDraftStatus',changed);status.classList.toggle('saved',!changed)}
+   if(!base&&habit.pick){const score=habit.pick.join('–'),matches=habit.homeMatches+habit.awayMatches;
+    html+='<div class="plpGuideSuggest"><div><b>Likely pick for you: '+esc(score)+'</b><small>'+esc((habit.n<8?'Limited history · ':'')+'Based on '+habit.n+' past picks; '+habit.homeN+' involving '+f.home_team+', '+habit.awayN+' involving '+f.away_team+'.'+(habit.overallMatches?' You used '+score+' '+habit.overallMatches+' times overall.':matches?' Club-relative score patterns favoured this pick.':''))+'</small></div></div>';
+   }else if(!base&&!habit.pick){html+=note('Not enough personal history to suggest a score yet. Enter your own pick.')}
+  }
+  if(valid)html+=guideSummary(pickConsiderations(rows,f,+hv,+av),ai);
+  else if(base||habit.pick)html+=note('Enter both scores to see what to consider.');
+  panel.innerHTML=html;
+  if(draft){const sense=panel.closest('.fixture')?.querySelector('[data-pi-sense]');if(sense&&!sense.closest('details.slSenseFold:not([open])'))updateSense(sense)}
+ }catch{
+  if(stillHere())panel.innerHTML=note('Personal prediction history is temporarily unavailable. You can still enter and save a score.')+'<button class="piRetry" type="button" data-plp-guide-retry>Retry</button>';
+ }
+}
+function attachGuide(){
+ const main=document.getElementById('main');if(!main)return;
+ const scan=node=>{if(node.nodeType!==1)return;if(node.matches?.('[data-plp-guide]'))drawGuide(node);node.querySelectorAll?.('[data-plp-guide]').forEach(p=>drawGuide(p))};
+ scan(main);new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)scan(node)}).observe(main,{childList:true,subtree:true});
+ document.addEventListener('input',e=>{
+  const t=e.target;if(!t?.matches?.('input[type="number"]')||!/^[ha]-/.test(t.id))return;
+  const panel=t.closest('.plpPickEditable')?.querySelector('[data-plp-guide]'),f=window.getPLPPredictionFixture?.(panel?.dataset.plpGuide);
+  if(!panel||!f)return;const [h,a]=guideInputs(f);if(!editable(f,h,a))return;
+  panel.dataset.plpGuideEdited='1';manualDrafts.set(guideContext()+'|'+String(f.fixture_id),{base:savedKey(f),h:h.value,a:a.value});const status=panel.closest('.fixture')?.querySelector('[data-plp-pick-status]');if(status){const base=savedKey(f),changed=h.value+':'+a.value!==base;status.textContent=base?(changed?'Unsaved changes':'Your pick '+base.replace(':','–')):(validScore(h.value)&&validScore(a.value)?'Draft · not saved':'Enter your score');status.classList.toggle('saved',!!base&&!changed);status.classList.toggle('plpDraftStatus',changed)}drawGuide(panel,true);
+ });
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-plp-guide-retry]');if(b)drawGuide(b.closest('[data-plp-guide]'),true)});
+ window.addEventListener('plp:prediction-saved',e=>manualDrafts.delete(guideContext()+'|'+String(e.detail?.fixtureId)));
+}
+
 if(typeof window!=='undefined'){
- css();attachSense();
+ css();attachSense();attachGuide();
  document.addEventListener('toggle',e=>{if(e.target?.matches?.('details[data-pi-fixture]')&&e.target.open)open(e.target)},true);
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pi-retry]');if(b)open(b.closest('details[data-pi-fixture]'))});
- sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(event==='SIGNED_OUT'||(lastAuthUser!==null&&uid!==lastAuthUser)){epoch++;cache.clear();inflight.clear()}lastAuthUser=uid});
+ sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;if(event==='SIGNED_OUT'||(lastAuthUser!==null&&uid!==lastAuthUser)){epoch++;cache.clear();inflight.clear();manualDrafts.clear()}lastAuthUser=uid});
 }
