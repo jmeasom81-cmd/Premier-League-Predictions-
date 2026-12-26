@@ -6,6 +6,12 @@ const OUTCOMES=[
   {key:'away',label:'Away win'}
 ];
 
+// Trust the server's revealed Joker flag, not the current points total.
+export function renderJokerBadge(pick){
+  return pick?.christmas_joker===true && pick.home_score!=null && pick.away_score!=null
+    ? '<span class="plpJokerBadge" title="Christmas Joker — double points" aria-label="Christmas Joker, double points">🃏 JOKER · 2×</span>' : '';
+}
+
 export function groupPredictionOutcomes(picks){
   const groups=OUTCOMES.map(outcome=>({...outcome,picks:[]}));
   for(const pick of picks){

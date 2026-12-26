@@ -3,7 +3,7 @@
 // while preserving the global live Match Centre when called without a fixture id.
 
 import { plpSupabase as cmcSb } from './plp-client.js?v=1';
-import { renderPredictionOutcomes } from './prediction-outcomes.js';
+import { renderPredictionOutcomes, renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
 
 
 
@@ -183,8 +183,8 @@ function cmcRender(row){
       String(a.team_name||a.display_name||'').localeCompare(String(b.team_name||b.display_name||'')));
 
   const mine=people.find(p=>String(p.user_id||'')===String(cmcUserId))||null;
-  const exact=people.filter(p=>p.calcPoints===3).length;
-  const scoring=people.filter(p=>p.calcPoints===3||p.calcPoints===1).length;
+  const exact=people.filter(p=>[3,6].includes(p.calcPoints)).length;
+  const scoring=people.filter(p=>p.calcPoints>0).length;
   const missed=people.filter(p=>p.calcPoints===0).length;
 
   return `
@@ -202,7 +202,7 @@ function cmcRender(row){
       <div class="cmcMine">
         <div class="cmcMineText">
           <b>Your prediction</b>
-          ${mine?`${cmcEsc(mine.home_score)}–${cmcEsc(mine.away_score)}`:'No prediction recorded for this match'}
+          ${mine?`${cmcEsc(mine.home_score)}–${cmcEsc(mine.away_score)}${renderJokerBadge(mine)}`:'No prediction recorded for this match'}
         </div>
         ${cmcPill(mine?.calcPoints ?? null)}
       </div>
@@ -223,7 +223,7 @@ function cmcRender(row){
             <div class="cmcName"><button type="button" class="plpTeamName" data-plp-team="${cmcEsc(p.user_id||p.entrant_id||'')}">${cmcEsc(p.badge||'⚽')} ${cmcEsc(p.team_name||p.display_name||'Player')}</button>
               <small>${cmcEsc(p.display_name||'')}</small>
             </div>
-            <div class="cmcPick">${cmcEsc(p.home_score)}–${cmcEsc(p.away_score)}</div>
+            <div class="cmcPick">${cmcEsc(p.home_score)}–${cmcEsc(p.away_score)}${renderJokerBadge(p)}</div>
             ${cmcPill(p.calcPoints)}
             ${cmcReaction(p,row.fixture_id)}
           </div>

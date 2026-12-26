@@ -1,4 +1,5 @@
 import { plpSupabase as rh } from './plp-client.js?v=1';
+import { renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
 
 const RH_URL='https://jzrbaeyvwagrwukntjbk.supabase.co';
 const RH_KEY='sb_publishable_OVczf1AxPQfYdwynkVlwaQ_9fdB9ij8';
@@ -277,7 +278,7 @@ function myGameMarkup(h,userId){
       <div class="rhMineTeam away">${esc(h.away_team)}</div>
     </div>
     <div class="rhMineResult">
-      <div class="rhMinePick">${pick}</div>
+      <div class="rhMinePick">${pick}${renderJokerBadge(p)}</div>
       ${pointsMarkup(p)}
     </div>
   </div>`;

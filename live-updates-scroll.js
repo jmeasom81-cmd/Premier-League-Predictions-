@@ -1,4 +1,5 @@
 import { plpSupabase as uxSb } from './plp-client.js?v=1';
+import { renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
 
 
 
@@ -833,8 +834,9 @@ function provisionalPoints(p,homeScore,awayScore){
   const h=Number(homeScore);
   const a=Number(awayScore);
 
-  if(ph===h && pa===a) return 3;
-  if(outcome(ph,pa)===outcome(h,a)) return 1;
+  const factor=p.christmas_joker===true?2:1;
+  if(ph===h && pa===a) return 3*factor;
+  if(outcome(ph,pa)===outcome(h,a)) return factor;
   return 0;
 }
 
@@ -847,8 +849,8 @@ function liveMinute(row){
 
 function currentPointsPill(pts){
   if(pts===null) return `<span class="lcPts none">No pick</span>`;
-  if(pts===3) return `<span class="lcPts exact">3 pts now</span>`;
-  if(pts===1) return `<span class="lcPts one">1 pt now</span>`;
+  if([3,6].includes(pts)) return `<span class="lcPts exact">${pts} pts now</span>`;
+  if([1,2].includes(pts)) return `<span class="lcPts one">${pts} pt${pts===1?'':'s'} now</span>`;
   return `<span class="lcPts zero">0 pts now</span>`;
 }
 
@@ -917,7 +919,7 @@ function leagueSummary(rows){
       if(pts===null) continue;
       person.submitted++;
       person.points+=pts;
-      if(pts===3){
+      if([3,6].includes(pts)){
         person.exact++;
         exactNow++;
       }
@@ -943,7 +945,7 @@ function fixtureAnalysis(row){
     livePoints:provisionalPoints(p,row.home_score,row.away_score)
   }));
 
-  const exact=scored.filter(p=>p.livePoints===3).length;
+  const exact=scored.filter(p=>[3,6].includes(p.livePoints)).length;
   const points=scored.filter(p=>p.livePoints>0).length;
   const zero=scored.filter(p=>p.livePoints===0).length;
 
@@ -983,7 +985,7 @@ function liveGameMarkup(row,userId){
     <div class="lcMine">
       <div class="lcMineText">
         <b>Your prediction</b>
-        ${myPick ? `${esc(myPick)} · if it finished now` : 'No prediction recorded for this match'}
+        ${myPick ? `${esc(myPick)}${renderJokerBadge(mine)} · if it finished now` : 'No prediction recorded for this match'}
       </div>
       ${currentPointsPill(myPts)}
     </div>
@@ -1003,7 +1005,7 @@ function liveGameMarkup(row,userId){
               ${esc(p.badge||'⚽')} ${esc(p.team_name||p.display_name||'Player')}
               <small>${esc(p.display_name||'')}</small>
             </div>
-            <div class="lcPick">${esc(p.home_score)}–${esc(p.away_score)}</div>
+            <div class="lcPick">${esc(p.home_score)}–${esc(p.away_score)}${renderJokerBadge(p)}</div>
             ${currentPointsPill(p.livePoints)}
           </div>
         `).join('') : `<div class="lcPerson"><div class="lcPersonName">No submitted predictions</div></div>`}

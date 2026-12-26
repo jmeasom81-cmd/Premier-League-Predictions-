@@ -3,7 +3,7 @@
 // V3.2 uses a lightweight active-match RPC and parallel enhancement calls.
 
 import { plpSupabase as mc3Sb } from './plp-client.js?v=1';
-import { renderPredictionOutcomes } from './prediction-outcomes.js';
+import { renderPredictionOutcomes, renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
 
 
 
@@ -511,7 +511,7 @@ function mc3MeaningfulSignature(d){
     r.manual_updated_at||'',
     r.appFixture?.result_home_score??'',
     r.appFixture?.result_away_score??'',
-    (r.appFixture?.predictions||[]).length
+    (r.appFixture?.predictions||[]).map(p=>`${p.user_id||p.entrant_id||p.ai_team_id}:${p.home_score}:${p.away_score}:${p.christmas_joker===true}`).join(',')
   ].join(':')).join('|');
 
   const table=(d?.standings||[]).map(x=>[
@@ -578,7 +578,7 @@ function mc3Game(row){
       :null;
 
     const scored=mc3HasScore(row)?people.filter(p=>p.nowPoints!=null):[];
-    const exact=scored.filter(p=>p.nowPoints===3).length;
+    const exact=scored.filter(p=>[3,6].includes(p.nowPoints)).length;
     const scoring=scored.filter(p=>p.nowPoints>0).length;
     const zero=scored.filter(p=>p.nowPoints===0).length;
 
@@ -605,7 +605,7 @@ function mc3Game(row){
       ${mc3Data?.manual?.is_owner&&(mc3Data.manual.eligible||[]).some(e=>String(e.fixture_id)===String(h.fixture_id))
         ?`<button type="button" data-plp-owner-live-open="${mc3Esc(h.fixture_id)}" class="mc3Refresh" style="display:block;margin:2px 0 9px;background:#4b269d;color:#fff">✏️ Update this score</button>`:''}
       <div class="mc3Mine">
-        <div class="mc3MineText"><b>Your prediction</b>${myPick?mc3Esc(myPick):'No prediction recorded for this match'}${row.phase==='locked'?'<br><span style="font-size:8px;color:#817d8d">Locked and now visible to the league</span>':''}</div>
+        <div class="mc3MineText"><b>Your prediction</b>${myPick?mc3Esc(myPick)+renderJokerBadge(mine):'No prediction recorded for this match'}${row.phase==='locked'?'<br><span style="font-size:8px;color:#817d8d">Locked and now visible to the league</span>':''}</div>
         ${row.phase==='locked'?'<span class="mc3Pts none">Locked</span>':mc3PointsPill(myPts,row,mine)}
       </div>
       ${mine?mc3PredictionReaction(mine.user_id||mine.entrant_id,h.fixture_id):''}
@@ -625,6 +625,7 @@ function mc3Game(row){
             </div>`
           :''}
 
+      ${people.some(p=>p.christmas_joker===true)?`<div class="plpJokerCount">🃏 ${people.filter(p=>p.christmas_joker===true).length} Christmas Joker${people.filter(p=>p.christmas_joker===true).length===1?'':'s'} ${row.phase==='final'?'played':'in play'} · double points</div>`:''}
       <details class="mc3Details">
         <summary>${row.phase==='locked'?'All locked predictions':'League detail'} · ${people.length} pick${people.length===1?'':'s'}</summary>
         <div class="mc3People">
@@ -633,7 +634,7 @@ function mc3Game(row){
               <div class="mc3PersonName"><button type="button" class="mc3TeamLink" data-mc3-team="${mc3Esc(p.user_id||p.entrant_id||'')}">${mc3Esc(p.badge||'⚽')} ${mc3Esc(p.team_name||p.display_name||'Player')}</button>
                 <small>${p.entrant_type==='ai'?'AI · ':''}${mc3Esc(p.display_name||p.manager_name||'')}</small>
               </div>
-              <div class="mc3Pick">${mc3Esc(p.home_score)}–${mc3Esc(p.away_score)}</div>
+              <div class="mc3Pick">${mc3Esc(p.home_score)}–${mc3Esc(p.away_score)}${renderJokerBadge(p)}</div>
               ${row.phase==='locked'
                 ?'<span class="mc3Pts none">Locked</span>'
                 :mc3PointsPill(row.phase==='final'&&p.points!=null?Number(p.points):p.nowPoints,row,p)}
