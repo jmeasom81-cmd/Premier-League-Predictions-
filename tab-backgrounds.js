@@ -20,9 +20,9 @@ function addStyles(){
   s.textContent=`
     body.clubBgOn::before{display:none!important}
     .plpTabPhotoLayer,.plpClubCrestLayer{position:fixed;inset:0;pointer-events:none;z-index:0;transform:translateZ(0)}
-    .plpTabPhotoLayer{background-repeat:no-repeat;background-size:cover;background-position:center center;opacity:.30;filter:saturate(.9) contrast(.96);transition:background-image .22s ease-out}
-    .plpClubCrestLayer{background-image:var(--club-crest);background-repeat:no-repeat;background-position:center 59%;background-size:min(124vw,880px);opacity:.12;filter:saturate(.75) contrast(.95)}
-    body>.app{position:relative!important;z-index:1!important;background:rgba(246,246,251,.46)!important;min-height:100vh}
+    .plpTabPhotoLayer{background-repeat:no-repeat;background-size:cover;background-position:center center;opacity:.16;filter:saturate(.85) contrast(.96);transition:background-image .22s ease-out}
+    .plpClubCrestLayer{background-image:var(--club-crest);background-repeat:no-repeat;background-position:center 59%;background-size:min(124vw,880px);opacity:.07;filter:saturate(.75) contrast(.95)}
+    body>.app{position:relative!important;z-index:1!important;background:rgba(246,246,251,.76)!important;min-height:100vh}
     body.clubBgOn header::before{width:260px!important;height:260px!important;right:-48px!important;bottom:-56px!important;opacity:.18!important}
     #plp-match-centre.mcOverlay{background:rgba(246,246,251,.70)!important}
     #plp-match-centre .mcShell{position:relative;z-index:1}
@@ -47,7 +47,7 @@ function addStyles(){
     .lcOverlay .lcGame,
     .lcOverlay .lcLoading,
     .lcOverlay .lcEmpty{
-      background:rgba(255,255,255,.88)!important;
+      background:rgba(255,255,255,.97)!important;
       backdrop-filter:blur(1px);
       -webkit-backdrop-filter:blur(1px);
       box-shadow:0 8px 24px rgba(25,18,65,.08)!important;
@@ -56,7 +56,7 @@ function addStyles(){
     .rhOverlay .rhGame,
     .rhOverlay .rhWeek,
     .rhOverlay .rhEmpty{
-      background:rgba(255,255,255,.88)!important;
+      background:rgba(255,255,255,.97)!important;
       backdrop-filter:blur(1px);
       -webkit-backdrop-filter:blur(1px);
       box-shadow:0 8px 24px rgba(25,18,65,.08)!important;
@@ -67,13 +67,13 @@ function addStyles(){
     .lcOverlay .lcMine,
     .lcOverlay .lcMiniStat,
     .lcOverlay .lcDetails summary{
-      background:rgba(247,246,251,.90)!important;
+      background:rgba(247,246,251,.98)!important;
     }
 
     @media(max-width:520px){
-      .plpTabPhotoLayer{opacity:.27}
-      .plpClubCrestLayer{background-size:140vw;background-position:center 62%;opacity:.11}
-      body>.app{background:rgba(246,246,251,.43)!important}
+      .plpTabPhotoLayer{opacity:.14}
+      .plpClubCrestLayer{background-size:140vw;background-position:center 62%;opacity:.07}
+      body>.app{background:rgba(246,246,251,.74)!important}
       body.clubBgOn header::before{width:220px!important;height:220px!important;right:-40px!important;bottom:-46px!important}
 
       .lcOverlay,.rhOverlay{
@@ -82,7 +82,7 @@ function addStyles(){
       .lcOverlay .lcGame,
       .rhOverlay .rhGame,
       .rhOverlay .rhWeek{
-        background:rgba(255,255,255,.86)!important;
+        background:rgba(255,255,255,.97)!important;
       }
     }
   `;

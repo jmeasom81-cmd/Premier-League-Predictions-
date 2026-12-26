@@ -337,7 +337,7 @@ function lfFeedCard(){
   const recent=earlier.slice(0,2),archive=earlier.slice(2);
   const ownerFeatured=['owner_generator','daily_recap'].includes(featured.source_type)&&!featured.private;
   return '<section class="hfCard lfCard" aria-label="League message feed">'+
-    '<div class="lfHead"><h3>📣 '+(ownerFeatured?'Notice Board · Latest from James':'Notice Board · League updates')+'</h3>'+
+    '<div class="lfHead"><h3>📣 '+(ownerFeatured?'Latest from James':'League updates')+'</h3>'+
     '<span>'+all.length+' message'+(all.length===1?'':'s')+'</span></div>'+
     lfStory(featured,false)+
     (recent.length

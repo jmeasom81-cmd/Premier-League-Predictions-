@@ -400,8 +400,7 @@ function hfLastRoundHtml(d){
 }
 
 function hfHtml(d){
-  // The league news is immediately below the personalised hero; no extra
-  // WhatsApp or status cards can bury a league owner's latest update.
+  // Keep the personal dashboard compact; the league message feed is available on demand.
   return `${hfHeroHtml(d)}
     ${hfPredictionHtml(d)}
     <div class="hfLiveSlot"></div>
@@ -411,12 +410,6 @@ function hfHtml(d){
     <div style="text-align:center;margin:16px 0"><a style="font-size:11px;color:#716f82" href="https://chat.whatsapp.com/Bf9TNNX2D4iGlMPUTMgwvk" target="_blank" rel="noopener noreferrer">League WhatsApp group</a></div>`;
 }
 
-function hfIsNoticeCard(el){
-  if(!el?.classList?.contains('card')) return false;
-  const h=el.querySelector('.section h2');
-  return !!h && (h.textContent||'').includes('Notice Board');
-}
-
 function hfPrepareLegacy(host){
   const main=document.getElementById('main');
   if(!main) return;
@@ -424,13 +417,6 @@ function hfPrepareLegacy(host){
   [...main.children].forEach(el=>{
     if(el===host) return;
     if(el.classList?.contains('plpLiveHome')) return;
-
-    if(hfIsNoticeCard(el)){
-      const text=(el.textContent||'').toLowerCase();
-      el.classList.toggle('hfNoticeQuiet',text.includes('no current notices'));
-      el.classList.remove('hfLegacyHidden');
-      return;
-    }
 
     el.classList.add('hfLegacyHidden');
   });
