@@ -1066,17 +1066,20 @@ async function mc3Open(){
       <div class="mc3HeadTop">
         <div>
           <div class="mc3Eyebrow"><span class="mc3Dot"></span>Match Centre</div>
-          <div class="mc3Title">Match Centre</div>
+          <div class="mc3Title">Matchday</div>
           <div class="mc3Sub">Locked picks · live scores · as-it-stands table</div>
           <div style="font-size:9px;opacity:.65;margin-top:4px">App v${mc3Esc(document.querySelector('meta[name="plp-release"]')?.content||'')}</div>
         </div>
         <button class="mc3Close" type="button">✕</button>
       </div>
+      <div class="slMatchLinks"><button type="button" class="mc3Close" data-sl-results>Results</button><button type="button" class="mc3Close" data-sl-fixtures>All upcoming fixtures</button></div>
     </div>
     <div class="mc3Body"><div class="mc3Loading">Building Match Centre…</div></div>
   </div>`;
 
   ov.querySelector('.mc3Close').onclick=mc3Close;
+  ov.querySelector('[data-sl-results]').onclick=()=>{mc3Close();window.openPLPResults?.()};
+  ov.querySelector('[data-sl-fixtures]').onclick=()=>{mc3Close();window.openPLPStreamlinedFixtures?.()};
   ov.addEventListener('click',e=>{
     const button=e.target.closest?.('[data-mc3-team]');
     if(button)mc3OpenTeam(button.dataset.mc3Team);

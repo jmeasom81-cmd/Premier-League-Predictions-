@@ -48,7 +48,7 @@ function addStyles(){
     .rhSummaryTitle{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:10px}
     .rhSummaryTitle h2{font-size:17px;margin:0}
     .rhSummaryTitle span{font-size:9px;opacity:.7;font-weight:850;text-transform:uppercase}
-    .rhSummaryGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+    .rhSummaryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
     .rhSummaryStat{background:rgba(255,255,255,.11);border-radius:13px;padding:10px 4px;text-align:center}
     .rhSummaryStat b{display:block;font-size:21px}
     .rhSummaryStat span{font-size:7.5px;font-weight:900;text-transform:uppercase;opacity:.72}
@@ -303,8 +303,8 @@ function myResultsMarkup(rows,userId){
     const bits=[`${s.points} pts`];
     if(s.exact) bits.push(`${s.exact} exact`);
     if(s.outcomes) bits.push(`${s.outcomes} outcome${s.outcomes===1?'':'s'}`);
-    if(s.missed) bits.push(`${s.missed} missed`);
-    if(s.noPick) bits.push(`${s.noPick} no pick${s.noPick===1?'':'s'}`);
+    bits.push(`${s.missed} incorrect`);
+    bits.push(`${s.noPick} not submitted`);
     return `<details class="rhWeek" ${idx===0?'open':''}>
       <summary>
         <div class="rhWeekLeft">
@@ -323,9 +323,10 @@ function myResultsMarkup(rows,userId){
       <div class="rhSummaryStat"><b>${season.points}</b><span>Total pts</span></div>
       <div class="rhSummaryStat"><b>${season.exact}</b><span>Exact</span></div>
       <div class="rhSummaryStat"><b>${season.outcomes}</b><span>Outcomes</span></div>
-      <div class="rhSummaryStat"><b>${season.missed}</b><span>Missed</span></div>
+      <div class="rhSummaryStat"><b>${season.missed}</b><span>Incorrect</span></div>
+      <div class="rhSummaryStat"><b>${season.noPick}</b><span>Not submitted</span></div>
     </div>
-    <div class="rhWeekPulse">Latest completed gameweek: <b>GW${esc(latestWeek)} · ${latest.points} pts</b>${latest.noPick?` · ${latest.noPick} no pick${latest.noPick===1?'':'s'}`:''}</div>
+    <div class="rhWeekPulse">Latest completed gameweek: <b>GW${esc(latestWeek)} · ${latest.points} pts</b> · ${latest.noPick} not submitted</div>
   </div>${weekMarkup}`;
 }
 

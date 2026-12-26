@@ -136,10 +136,11 @@ async function updateSense(panel,force=false){
 }
 function attachSense(){
  const main=document.getElementById('main');if(!main)return;
- const scan=node=>{if(node.nodeType!==1)return;if(node.matches?.('[data-pi-sense]'))updateSense(node);node.querySelectorAll?.('[data-pi-sense]').forEach(p=>updateSense(p))};
+ const scan=node=>{if(node.nodeType!==1)return;const update=p=>{if(!p.closest('details.slSenseFold:not([open])'))updateSense(p)};if(node.matches?.('[data-pi-sense]'))update(node);node.querySelectorAll?.('[data-pi-sense]').forEach(update)};
  scan(main);
  new MutationObserver(records=>{for(const record of records)for(const n of record.addedNodes)scan(n)}).observe(main,{childList:true,subtree:true});
- document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('input[type="number"]')&&/^[ha]-/.test(t.id)){const p=t.closest('.fixture')?.querySelector('[data-pi-sense]');if(p)updateSense(p)}});
+ document.addEventListener('input',e=>{const t=e.target;if(t?.matches?.('input[type="number"]')&&/^[ha]-/.test(t.id)){const p=t.closest('.fixture')?.querySelector('[data-pi-sense]');if(p){const fold=p.closest('.slSenseFold');if(fold)fold.open=true;updateSense(p)}}});
+ document.addEventListener('toggle',e=>{if(e.target?.matches?.('details.slSenseFold')&&e.target.open){const p=e.target.querySelector('[data-pi-sense]');if(p)updateSense(p)}},true);
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-pi-sense-retry]');if(b)updateSense(b.closest('[data-pi-sense]'),true)});
 }
 

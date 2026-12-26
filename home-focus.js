@@ -261,7 +261,8 @@ function hfGoView(v){
 }
 
 function hfPredictionHtml(d){
-  const p=d?.predictions||{};
+  const p=d?.predictions||{},w=window.getPLPStreamlinedHomeData?.();
+  if(w?.week!=null)return `<div class="hfCard hfPrediction ${w.missing?'attention':''}"><div class="hfPredictionIcon">${w.missing?'✍️':'✓'}</div><div class="hfPredictionText"><b>Matchweek ${w.week} · ${w.saved}/${w.total} saved</b><small>${w.missing} open predictions outstanding${w.lockedMissing?` · ${w.lockedMissing} locked without a pick`:''}</small></div><button type="button" class="hfGo" data-hf-go="predict">${w.missing?'Predict':'View'}</button></div>`;
   const missing=hfNum(p.missing_count);
   const open=hfNum(p.open_count);
   const saved=hfNum(p.saved_count);
@@ -403,11 +404,10 @@ function hfHtml(d){
   // WhatsApp or status cards can bury a league owner's latest update.
   return `${hfHeroHtml(d)}
     ${hfPredictionHtml(d)}
-    <div class="hfLeagueFeedSlot" aria-label="League messages newest first"></div>
-    
     <div class="hfLiveSlot"></div>
-    ${hfPulseHtml(d)}
-    ${hfLastRoundHtml(d)}
+    ${(()=>{const w=window.getPLPStreamlinedHomeData?.();return w?.todayTotal?'<div class="hfCard slToday"><b>Today · '+w.todayPoints+' confirmed points</b><p class="hfNote">'+w.todayDone+' of '+w.todayTotal+' fixtures completed · live points shown above</p></div>':''})()}
+    <details class="slHomeFold"><summary>League news &amp; messages</summary><div class="hfLeagueFeedSlot" aria-label="League messages newest first"></div></details>
+    <details class="slHomeFold"><summary>League pulse &amp; last round</summary>${hfPulseHtml(d)}${hfLastRoundHtml(d)}</details>
     <div style="text-align:center;margin:16px 0"><a style="font-size:11px;color:#716f82" href="https://chat.whatsapp.com/Bf9TNNX2D4iGlMPUTMgwvk" target="_blank" rel="noopener noreferrer">League WhatsApp group</a></div>`;
 }
 
@@ -488,7 +488,7 @@ async function hfApply(force=false){
     }
 
     const signature=JSON.stringify({
-      p:d.profile,m:d.me,l:d.leader,r:d.last_round,pred:d.predictions,
+      p:d.profile,m:d.me,l:d.leader,r:d.last_round,pred:d.predictions,week:window.getPLPStreamlinedHomeData?.(),
       pulse:{
         divided:d.league_story?.most_divided,
         contra:d.league_story?.top_contrarian,
@@ -497,7 +497,7 @@ async function hfApply(force=false){
     });
 
     if(host.dataset.hfSignature!==signature || !host.innerHTML){
-      host.innerHTML=hfHtml(d);
+      const expanded=[...host.querySelectorAll(".slHomeFold")].map(x=>x.open);host.innerHTML=hfHtml(d);host.querySelectorAll(".slHomeFold").forEach((x,i)=>{if(expanded[i])x.open=true});
       host.dataset.hfSignature=signature;
       hfWire(host);
     }
