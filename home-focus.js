@@ -302,14 +302,14 @@ function hfHeroHtml(d){
   const fav=p.favourite_club;
   const pos=hfNum(me.position);
   const gapLeader=hfNum(me.gap_to_leader);
-  const gapAbove=hfNum(me.gap_to_above);
+  const gapAbove=hfNum(me.gap_to_above),round=d?.last_round;
 
   return `<section class="hfHero ${fav?'':'noClub'}">
     <div class="hfHeroShade"></div>
     <div class="hfHeroTop">
       <div>
         <div class="hfClubLabel">${fav?'Your club':'Make Home yours'}</div>
-        <div class="hfClubName">${hfEsc(fav||'Choose your favourite club')}</div>
+        <div class="hfClubName">${fav?(window.plpClubBadgeMarkup?.(fav)||''):''} ${hfEsc(fav||'Choose your favourite club')}</div>
       </div>
       <div class="hfHeroBadge">2026/27</div>
     </div>
@@ -324,6 +324,7 @@ function hfHeroHtml(d){
         <div class="hfHeroStat"><b>${hfOrd(pos)}</b><span>Position</span></div>
         <div class="hfHeroStat"><b>${hfNum(me.points)}</b><span>Points</span></div>
         <div class="hfHeroStat"><b>${hfNum(me.exacts)}</b><span>Exacts</span></div>
+        <div class="hfHeroStat"><b>${round?hfNum(round.points):'–'}</b><span>${round?`MW${hfEsc(round.matchweek)} pts`:'Last round'}</span></div>
       </div>
 
       <div class="hfGapRow">
@@ -401,7 +402,7 @@ function hfLastRoundHtml(d){
 
 function hfHtml(d){
   // Keep the personal dashboard compact; the league message feed is available on demand.
-  return `${hfHeroHtml(d)}
+  return `<div class="plpTickerSlot"></div>${hfHeroHtml(d)}
     ${hfPredictionHtml(d)}
     <div class="hfLiveSlot"></div>
     ${(()=>{const w=window.getPLPStreamlinedHomeData?.();return w?.todayTotal?'<div class="hfCard slToday"><b>Today · '+w.todayPoints+' confirmed points</b><p class="hfNote">'+w.todayDone+' of '+w.todayTotal+' fixtures completed · live points shown above</p></div>':''})()}

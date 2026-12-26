@@ -69,6 +69,7 @@ function crestUrl(club){
   return `https://www.google.com/s2/favicons?sz=256&domain_url=https://${club.domain}`;
 }
 
+window.plpClubBadgeUrl=name=>crestUrl(findClub(name));
 function addCss(){
   if(document.getElementById('plp-club-background-css')) return;
   const s=document.createElement('style');

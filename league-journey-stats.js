@@ -43,6 +43,24 @@ async function loadJourney(force=false){
  })();
  try{return await journeyBusy}finally{journeyBusy=null}
 }
+function paintRankMovement(d){
+ if(!active('table')||!d)return;
+ const checkpoints=(d.matchweeks||[]).filter(cp=>Number(cp.matchweek)>0&&cp.positions?.length).sort((a,b)=>Number(a.matchweek)-Number(b.matchweek));
+ const baseline=checkpoints.at(-1),previous=new Map((baseline?.positions||[]).map(p=>[String(p.entrant_id),Number(p.position)]));
+ const now=new Map((d.current?.positions||[]).map(p=>[String(p.entrant_id),Number(p.position)]));
+ const table=document.querySelector('#main .plpOfficialTable');if(!table)return;
+ const legend=document.querySelector('#main .plpMoveLegend'),label=baseline?'Change since MW'+baseline.matchweek+' completed':'Movement unavailable until a matchweek is completed';
+ if(legend&&legend.textContent!==label)legend.textContent=label;
+ table.querySelectorAll('[data-plp-standing]').forEach(row=>{
+  const id=row.dataset.plpStanding,cell=row.querySelector('.plpRankMove');if(!cell)return;
+  const a=previous.get(id),b=now.get(id),displayed=Number(row.cells[0]?.querySelector('b')?.textContent);
+  const delta=Number.isFinite(a)&&Number.isFinite(displayed)&&displayed>0?a-displayed:null;
+  const value=delta===null?'–':delta>0?'▲ '+delta:delta<0?'▼ '+Math.abs(delta):'–';
+  const label=delta===null?'No comparable previous position':delta>0?'Up '+delta+' since MW'+baseline.matchweek:delta<0?'Down '+Math.abs(delta)+' since MW'+baseline.matchweek:'Unchanged since MW'+baseline.matchweek;
+  const cls='plpRankMove '+(delta>0?'up':delta<0?'down':'same');
+  if(cell.textContent!==value)cell.textContent=value;if(cell.className!==cls)cell.className=cls;if(cell.getAttribute('aria-label')!==label)cell.setAttribute('aria-label',label);if(cell.title!==label)cell.title=label;
+ });
+}
 function checkpoints(d){const historic=mode==='matchweek'?(d.matchweeks||[]):(d.daily||[]);return d.current?[...historic,d.current]:historic}
 async function loadProfiles(force=false){const c=await context();if(!c)throw Error('League not ready');if(profiles&&!force)return profiles;const{data,error}=await sbLjs.rpc('get_player_stats_profiles',{p_league_id:c.leagueId});if(error)throw error;profiles=data||{};statsUser=statsUser||profiles.current_user_id||c.userId;return profiles}
 
@@ -61,7 +79,7 @@ function profileHtml(d){const ps=d.players||[];let p=ps.find(x=>String(x.user_id
 function bindProfile(container,d){container.querySelector('[data-stats-user]')?.addEventListener('change',e=>{statsUser=e.target.value;renderStats(container,d)})}
 function renderStats(container,d){container.innerHTML=profileHtml(d);bindProfile(container,d)}
 
-async function injectJourney(){if(!active('table'))return;const main=document.getElementById('main');if(!main)return;const existing=main.querySelector('.ljs2-journey');if(existing){if(Date.now()-journeyAt>=30000&&!journeyBusy){try{const prev=JSON.stringify(journey);const d=await loadJourney(true);if(existing.isConnected&&JSON.stringify(d)!==prev){const g=existing.querySelector('.ljs2-graph'),left=g?.scrollLeft||0,atEnd=!g||g.scrollWidth-g.clientWidth-left<30;existing.innerHTML=journeyHtml(d);bindJourney(existing,d,atEnd?null:left)}}catch(e){console.warn('Journey refresh',e)}}return;}const h=[...main.querySelectorAll('.card .section h2')].find(x=>x.textContent.trim()==='League table');if(!h)return;const card=document.createElement('div');card.className='ljs2-card ljs2-journey';card.innerHTML='<div class="ljs2-empty">Building League Journey…</div>';h.closest('.card').insertAdjacentElement('afterend',card);try{const d=await loadJourney();if(card.isConnected){card.innerHTML=journeyHtml(d);bindJourney(card,d)}}catch(e){if(card.isConnected)card.innerHTML=`<div class="ljs2-empty">Couldn’t load journey yet.<br>${esc(e.message)}</div>`}}
+async function injectJourney(){if(!active('table'))return;if(journey)paintRankMovement(journey);const main=document.getElementById('main');if(!main)return;const existing=main.querySelector('.ljs2-journey');if(existing){if(Date.now()-journeyAt>=30000&&!journeyBusy){try{const prev=JSON.stringify(journey);const d=await loadJourney(true);paintRankMovement(d);if(existing.isConnected&&JSON.stringify(d)!==prev){const g=existing.querySelector('.ljs2-graph'),left=g?.scrollLeft||0,atEnd=!g||g.scrollWidth-g.clientWidth-left<30;existing.innerHTML=journeyHtml(d);bindJourney(existing,d,atEnd?null:left)}}catch(e){console.warn('Journey refresh',e)}}return;}const h=[...main.querySelectorAll('.card .section h2')].find(x=>x.textContent.trim()==='League table');if(!h)return;const card=document.createElement('div');card.className='ljs2-card ljs2-journey';card.innerHTML='<div class="ljs2-empty">Building League Journey…</div>';h.closest('.card').insertAdjacentElement('afterend',card);try{const d=await loadJourney();paintRankMovement(d);if(card.isConnected){card.innerHTML=journeyHtml(d);bindJourney(card,d)}}catch(e){if(card.isConnected)card.innerHTML=`<div class="ljs2-empty">Couldn’t load journey yet.<br>${esc(e.message)}</div>`}}
 async function injectStats(){if(!active('stats'))return;const main=document.getElementById('main');if(!main||main.querySelector('.ljs2-playerHost'))return;const h=[...main.querySelectorAll('.card .section h2')].find(x=>x.textContent.replace('📊','').trim()==='Stats');if(!h)return;const host=document.createElement('div');host.className='ljs2-playerHost';host.innerHTML='<div class="ljs2-card"><div class="ljs2-empty">Building player stats…</div></div>';h.closest('.card').insertAdjacentElement('afterend',host);try{const d=await loadProfiles();const old=[...main.querySelectorAll('.card .section h2')].find(x=>x.textContent.trim()==='Your season')?.closest('.card');if(old)old.style.display='none';if(host.isConnected)renderStats(host,d)}catch(e){if(host.isConnected)host.innerHTML=`<div class="ljs2-card"><div class="ljs2-empty">Couldn’t load player stats yet.<br>${esc(e.message)}</div></div>`}}
 async function inject(){css();await injectJourney();await injectStats()}
 sbLjs.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){ctx=journey=profiles=null;journeyAt=0;primary=rival=statsUser=null;mode=null}});

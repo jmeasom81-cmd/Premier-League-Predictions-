@@ -216,9 +216,9 @@ function gameMarkup(h,latest=false){
   return `<div class="rhGame ${latest?'latest':''}">
     <div class="rhMeta">MW${esc(h.matchweek)} · ${esc(fmt(h.kickoff_at))}</div>
     <div class="rhFixture" role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="(window.openPLPMatchHub||window.openPLPMatchCentre)?.('${esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
-      <div class="rhTeam">${esc(h.home_team)}</div>
+      <div class="rhTeam">${window.plpClubBadgeMarkup?.(h.home_team)||''}${esc(h.home_team)}</div>
       <div><div class="rhScore">${esc(h.result_home_score)}–${esc(h.result_away_score)}</div><div class="rhFT">Full time</div></div>
-      <div class="rhTeam away">${esc(h.away_team)}</div>
+      <div class="rhTeam away">${window.plpClubBadgeMarkup?.(h.away_team)||''}${esc(h.away_team)}</div>
     </div>
     <div class="rhFun">
       <div class="rhStat"><b>${a.exact}</b><span>Exact</span></div>
@@ -273,9 +273,9 @@ function myGameMarkup(h,userId){
   return `<div class="rhMineGame">
     <div class="rhMineMeta">${esc(fmt(h.kickoff_at))}</div>
     <div class="rhMineFixture">
-      <div class="rhMineTeam">${esc(h.home_team)}</div>
+      <div class="rhMineTeam">${window.plpClubBadgeMarkup?.(h.home_team)||''}${esc(h.home_team)}</div>
       <div class="rhMineScore">${esc(h.result_home_score)}–${esc(h.result_away_score)}<small>Full time</small></div>
-      <div class="rhMineTeam away">${esc(h.away_team)}</div>
+      <div class="rhMineTeam away">${window.plpClubBadgeMarkup?.(h.away_team)||''}${esc(h.away_team)}</div>
     </div>
     <div class="rhMineResult">
       <div class="rhMinePick">${pick}${renderJokerBadge(p)}</div>
@@ -449,9 +449,9 @@ async function injectLatestHome(){
     card.className='card rhLatestHome';
     card.innerHTML=`<div class="rhHomeTitle"><h2>⚽ Latest result</h2><span class="tiny">MW${esc(h.matchweek)} · Full time</span></div>
       <div class="rhFixture" role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="(window.openPLPMatchHub||window.openPLPMatchCentre)?.('${esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}">
-        <div class="rhTeam">${esc(h.home_team)}</div>
+        <div class="rhTeam">${window.plpClubBadgeMarkup?.(h.home_team)||''}${esc(h.home_team)}</div>
         <div><div class="rhScore">${esc(h.result_home_score)}–${esc(h.result_away_score)}</div><div class="rhFT">Full time</div></div>
-        <div class="rhTeam away">${esc(h.away_team)}</div>
+        <div class="rhTeam away">${window.plpClubBadgeMarkup?.(h.away_team)||''}${esc(h.away_team)}</div>
       </div>
       ${a.line?`<div class="rhLine">${esc(a.line)}</div>`:''}
       <div class="rhActions">

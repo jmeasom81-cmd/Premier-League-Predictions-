@@ -638,9 +638,9 @@ function tableMarkup(rows){
   );
 
   return `<thead><tr><th>#</th><th>Team</th><th class="num">Pts</th><th class="num">Exact</th><th class="num">Correct</th></tr></thead>
-  <tbody>${sorted.map((r,i)=>`<tr>
-    <td><b>${i+1}</b></td>
-    <td><button type="button" class="plpTeamName" data-plp-team="${esc(r.entrant_id)}" aria-haspopup="dialog">${esc(r.badge||'⚽')} ${esc(r.team_name||r.manager_name||'Team')}</button>
+  <tbody>${sorted.map((r,i)=>`<tr data-plp-standing="${esc(r.entrant_id)}" ${String(r.entrant_id)===String(window.plpLeagueContext?.userId)?'class="plpMyStanding" aria-label="Your team"':''}>
+    <td><b>${i+1}</b><small class="plpRankMove" aria-label="Movement loading">–</small></td>
+    <td><button type="button" class="plpTeamName" data-plp-team="${esc(r.entrant_id)}" aria-haspopup="dialog">${esc(r.badge||'⚽')} ${esc(r.team_name||r.manager_name||'Team')}</button>${String(r.entrant_id)===String(window.plpLeagueContext?.userId)?' <span class="plpYou">You</span>':''}
       <div class="tiny">${r.entrant_type==='ai'?'AI · ':''}${esc(r.manager_name||'')}</div>
     </td>
     <td class="num"><b>${+r.total_points||0}</b></td>
@@ -670,7 +670,11 @@ function updateOfficialTable(table,rows){
    if(btn.textContent!==nextBtn.textContent)btn.textContent=nextBtn.textContent;
    const meta=existing.querySelector('.tiny'),nextMeta=next.querySelector('.tiny');
    if(meta&&nextMeta&&meta.textContent!==nextMeta.textContent)meta.textContent=nextMeta.textContent;
-   for(const c of [0,2,3,4])if(existing.cells[c].textContent!==next.cells[c].textContent)existing.cells[c].innerHTML=next.cells[c].innerHTML;
+   const rank=existing.cells[0].querySelector('b'),nextRank=next.cells[0].querySelector('b');if(rank&&rank.textContent!==nextRank.textContent)rank.textContent=nextRank.textContent;
+   if(!existing.cells[0].querySelector('.plpRankMove'))existing.cells[0].append(next.cells[0].querySelector('.plpRankMove'));
+   existing.dataset.plpStanding=id;const own=next.classList.contains('plpMyStanding');if(existing.classList.contains('plpMyStanding')!==own)existing.classList.toggle('plpMyStanding',own);
+   const you=existing.cells[1].querySelector('.plpYou');if(own&&!you)btn.insertAdjacentElement('afterend',next.cells[1].querySelector('.plpYou'));else if(!own&&you)you.remove();
+   for(const c of [2,3,4])if(existing.cells[c].textContent!==next.cells[c].textContent)existing.cells[c].innerHTML=next.cells[c].innerHTML;
   }
   keep.add(existing);
   if(tbody.rows[i]!==existing)tbody.insertBefore(existing,tbody.rows[i]||null);
@@ -974,12 +978,12 @@ function liveGameMarkup(row,userId){
     </div>
 
     <div class="lcFixture">
-      <div class="lcTeam">${esc(h?.home_team||row.home_team)}</div>
+      <div class="lcTeam">${window.plpClubBadgeMarkup?.(h?.home_team||row.home_team)||''}${esc(h?.home_team||row.home_team)}</div>
       <div class="lcScoreWrap">
         <div class="lcScore">${esc(row.home_score)}–${esc(row.away_score)}</div>
         <div class="lcMinute">Live score</div>
       </div>
-      <div class="lcTeam away">${esc(h?.away_team||row.away_team)}</div>
+      <div class="lcTeam away">${window.plpClubBadgeMarkup?.(h?.away_team||row.away_team)||''}${esc(h?.away_team||row.away_team)}</div>
     </div>
 
     <div class="lcMine">

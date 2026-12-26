@@ -191,12 +191,12 @@ function cmcRender(row){
     <div class="cmcCard">
       <div class="cmcMeta">MW${cmcEsc(row.matchweek)} · ${cmcEsc(cmcFmt(row.kickoff_at))}</div>
       <div class="cmcFixture">
-        <div class="cmcTeam">${cmcEsc(row.home_team)}</div>
+        <div class="cmcTeam">${window.plpClubBadgeMarkup?.(row.home_team)||''}${cmcEsc(row.home_team)}</div>
         <div>
           <div class="cmcScore">${cmcEsc(rh)}–${cmcEsc(ra)}</div>
           <div class="cmcFT">Full time</div>
         </div>
-        <div class="cmcTeam away">${cmcEsc(row.away_team)}</div>
+        <div class="cmcTeam away">${window.plpClubBadgeMarkup?.(row.away_team)||''}${cmcEsc(row.away_team)}</div>
       </div>
 
       <div class="cmcMine">

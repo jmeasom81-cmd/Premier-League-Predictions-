@@ -1,0 +1,53 @@
+
+/* Football-first mobile visual hierarchy. */
+.plpClubMark{display:inline-flex;position:relative;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto;width:28px;height:28px;border-radius:8px;background:#f0edf7;color:#513a82;font-size:10px;font-weight:900;line-height:1;overflow:hidden}
+.plpClubMark img{display:block;width:100%;height:100%;object-fit:contain;padding:2px;position:absolute;inset:0;opacity:0}
+.plpClubMark.plpBadgeLoaded{background:transparent}.plpClubMark.plpBadgeLoaded img{opacity:1}.plpClubMark.plpBadgeLoaded>span{visibility:hidden}
+.teams .teamBtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.teams .away .teamBtn{align-items:flex-end;margin-left:auto}.teams .plpClubMark{width:32px;height:32px}
+.mc3Team .plpClubMark,.rhTeam .plpClubMark,.rhMineTeam .plpClubMark,.lcTeam .plpClubMark,.cmcTeam .plpClubMark,.mhHeaderScore .plpClubMark{display:flex;margin:0 auto 5px;width:34px;height:34px}.mhHeaderScore .plpClubMark{background:#fff9}
+.aiBox h2 .plpClubMark{width:20px;height:20px}.hfClubName .plpClubMark{vertical-align:middle;margin-right:4px}
+.hfHost>.plpTickerSlot{order:-11;min-width:0}.plpTickerSlot:empty{display:none}
+.plpTicker{padding:10px 0 7px;margin-bottom:9px;border-radius:15px;min-width:0}
+.plpTickerHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 8px}.plpTickerHead h2{margin:0;font-size:13px;color:#352451;display:flex;align-items:center;gap:6px}.plpLiveDot{width:8px;height:8px;border-radius:50%;background:#c8334c;box-shadow:0 0 0 3px #c8334c22}
+.plpTickerAll{border:0;background:transparent;color:#6945a6;font-size:11px;font-weight:850;cursor:pointer;white-space:nowrap}
+.plpTickerTrack{display:flex;overflow:auto;gap:7px;scroll-snap-type:x proximity;padding:0 3px 5px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.plpTickerMatch{flex:0 0 122px;min-width:0;scroll-snap-align:start;border:1px solid #e5e0ef;background:white;color:#241543;cursor:pointer;border-radius:12px;padding:8px 6px;box-shadow:0 3px 10px #2c16440a}
+.plpTickerStatus{font-size:9px;font-weight:850;color:#736c85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plpTickerStatus.live{color:#b52c3c}
+.plpTickerScore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;justify-items:center;margin:7px 0}.plpTickerScore b{font-size:19px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plpTickerNames{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:8px;line-height:1.15;font-weight:750;text-align:center;min-height:18px;overflow-wrap:anywhere}
+.hfHost>.hfHero{min-height:0!important;justify-content:flex-start!important;border-radius:18px!important;margin:0 0 10px!important;padding:15px!important;gap:11px}
+.hfHost .hfHeroTop{position:relative!important;inset:auto!important}.hfHost .hfHero::before{width:140px!important;height:140px!important;left:auto!important;right:-36px!important;top:40%!important;transform:translateY(-50%)!important;opacity:.14!important}.hfHost .hfFallbackClub{display:none}
+.hfHost .hfHeroShade{height:60%}.hfHost .hfTeamName{font-size:20px;line-height:1.12}.hfHost .hfHeroStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}.hfHost .hfHeroStat{padding:8px 2px}.hfHost .hfHeroStat b{font-size:20px}.hfHost .hfHeroStat span{font-size:8px;letter-spacing:0}
+.hfHost .hfHeroActions{margin-top:9px;gap:5px}.hfHost .hfHeroBtn{padding:7px 8px}
+.plpMoveLegend{font-size:10px;color:#716f82;margin:0 0 8px}.plpRankMove{display:block;font-size:9px;line-height:1.25;font-weight:850;white-space:nowrap;color:#817b90;margin-top:3px}.plpRankMove.up{color:#08775c}.plpRankMove.down{color:#b52c3c}
+#main .plpOfficialTable th:first-child{width:12%!important}#main .plpOfficialTable th:nth-child(2){width:49%!important}
+#main .plpOfficialTable tr.plpMyStanding,#main .plpOfficialTable tr.plpMyStanding:nth-child(even){background:#f0e9fc!important;border-left:3px solid #7847b7}
+.plpYou{display:inline-block;font-size:8px;font-weight:900;padding:2px 4px;border-radius:5px;background:#62409b;color:white;white-space:nowrap;vertical-align:middle}
+.plpThemeToggle{display:block;width:100%;border:1px solid #ded6ee;border-radius:11px;background:#f4effc;color:#56349b;padding:12px;text-align:left;font-size:13px;font-weight:850;cursor:pointer}
+@media(max-width:360px){.hfHost .hfHeroStat b{font-size:17px}.hfHost .hfHeroStat span{font-size:7px}.plpTickerMatch{flex-basis:108px}.plpTickerScore b{font-size:17px}}
+
+/* Optional stadium dark mode: no inversion of crests, photos or status colours. */
+html[data-plp-theme="dark"]{color-scheme:dark;--bg:#101019;--card:#1c1b29;--ink:#f4f0ff;--muted:#b9b2cc;--line:#38334c;--p:#20133e;--p2:#9566dc;--green:#70d9ad;--red:#ff9ca8;--amber:#f2ce7a;--blue:#8ecdf2}
+html[data-plp-theme="dark"] body,html[data-plp-theme="dark"] body>.app{background:#101019!important;color:var(--ink)!important}
+html[data-plp-theme="dark"] :is(.plpTabPhotoLayer,.plpClubCrestLayer){opacity:.035!important}
+html[data-plp-theme="dark"] body #nav.slNav.slNav.slNav{background:#1a1927!important;border-color:#38334c!important}
+html[data-plp-theme="dark"] body #nav.slNav.slNav.slNav button{color:#c9c1dc!important}
+html[data-plp-theme="dark"] body #nav.slNav.slNav.slNav button.active,html[data-plp-theme="dark"] #nav.slNav:has(.mcNav.active,.resultsHubNav.active,.plpLiveNav.active) .slMatchday,html[data-plp-theme="dark"] #nav.slNav:has([data-v="stats"].active) [data-v="table"],html[data-plp-theme="dark"] #nav.slNav:has([data-v="ai"].active,[data-v="chat"].active) [data-v="more"]{background:#39274d!important;color:#e6d4ff!important}
+html[data-plp-theme="dark"] :is(.mc3Overlay,.mhOverlay,.rhOverlay,.lcOverlay,.cmcOverlay,.slFixtureOverlay,.mc3TeamDialog,.mhTabs){background:#101019!important;background-image:none!important;color:var(--ink)!important}
+html[data-plp-theme="dark"] :is(.card,.fixture,.aiBox,.mwSelect,.hfCard,.slHomeFold,.slSenseFold,.slReason,.piDetails,.piSense,.piBody,.plpTickerMatch,.ljs2-card,.mc3Game,.mc3Table,.mc3TeamMatch,.mc3TeamSummary,.mc3Fresh,.mhCard,.mhSwitch,.rhGame,.rhWeek,.rhEmpty,.lcGame,.lcEmpty,.cmcCard,.socialHome,.dmHomeCard,.lfStory,.lfCard,.lfOwnerCard,.slFixtureBtn){background:#1c1b29!important;border-color:#38334c!important;color:var(--ink)!important;box-shadow:none!important}
+html[data-plp-theme="dark"] :is(.stat,.insight,.bubble,.noticebox,.factor,.unlock,.mc3Mine,.mc3MiniStat,.mhMetric,.mhSwing,.mhTag,.rhMineResult,.rhWeekBody,.rhStat,.lcMine,.lcMiniStat,.cmcMine,.cmcStat,.ljs2-axis,.ljs2-toggle,.ljs2-graphFrame,.authTabs,.avatar,.mhTab,.mc3Details summary,.lcDetails summary){background:#29263a!important;border-color:#433c58!important;color:#e9e1fa!important}
+html[data-plp-theme="dark"] :is(.hfHead h3,.hfPulseRows,.hfLastTitle,.hfLastStat,.mhCard h3,.mhCard h2,.mc3TeamLink,.plpTeamName,.slNavLinks button,.plpTickerHead h2,.plpTickerAll,.slFixtureBtn,.slSenseFold summary,.slReason summary,.slHomeFold summary,.lfHead h3,.lfTitle,.mhRow,.mhStatLine){color:#e7dcfb!important}
+html[data-plp-theme="dark"] :is(.tiny,.notice,.date,.mwMeta,.mhNote,.rhMineMeta,.mc3TableNote,.mc3ScoreSub,.hfNote,.plpTickerStatus,.plpMoveLegend,.piNote,.piMeta,.lfDate,.lfTimelineHelp,.rhWeekSub,.rhMinePick,.slFixtureBtn small){color:#b9b2cc!important}
+html[data-plp-theme="dark"] :is(.btn.secondary,.slNavLinks button,.plpThemeToggle,.mc3Refresh,.mc3HubLink,.mhBtn.alt,.mhSwitch,.mhTab,.authTabs button){background:#342847!important;border-color:#51406b!important;color:#eadcff!important}
+html[data-plp-theme="dark"] :is(.slNavLinks .slSelected,.mhTab.active,.mhSwitch.active,.authTabs .active,.plpThemeToggle[aria-pressed="true"]){background:#60428a!important;color:white!important}
+html[data-plp-theme="dark"] :is(input,textarea,select,.mhPaste){background:#242132!important;border-color:#514866!important;color:#f8f4ff!important}
+html[data-plp-theme="dark"] :is(.banner,.reminderHero){background:#3a3020!important;border-color:#6e5631!important;color:#fff0c2!important}
+html[data-plp-theme="dark"] .banner.good{background:#203b31!important;border-color:#376753!important;color:#d8ffeb!important}
+html[data-plp-theme="dark"] .banner.bad{background:#452732!important;border-color:#73414e!important;color:#ffdce1!important}
+html[data-plp-theme="dark"] #main .plpOfficialTable tr:nth-child(even){background:#252237!important}
+html[data-plp-theme="dark"] #main .plpOfficialTable tr.plpMyStanding{background:#34254c!important;border-left-color:#b795f0}
+html[data-plp-theme="dark"] :is(.plpRankMove.up,.saved,.plpTickerStatus.live){color:#80e0af!important}
+html[data-plp-theme="dark"] .plpTickerStatus.live,html[data-plp-theme="dark"] .plpRankMove.down{color:#ff9ca8!important}
+html[data-plp-theme="dark"] .plpClubMark:not(.plpBadgeLoaded){background:#37314c;color:#ecddff}
+html[data-plp-theme="dark"] .plpClubMark.plpBadgeLoaded{background:#f5f2fa}
+html[data-plp-theme="dark"] :is(.plpLiveStamp,.footnote){color:#b9b2cc!important}

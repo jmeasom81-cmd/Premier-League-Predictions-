@@ -433,6 +433,7 @@ async function mc3Fetch(force=false,providerForce=false){
       fetched_at:feed.fetched_at||new Date().toISOString()
     };
     mc3FetchedAt=Date.now();
+    window.dispatchEvent(new Event("plp:matchday-snapshot"));
     return mc3Data;
   })();
 
@@ -596,9 +597,9 @@ function mc3Game(row){
       </div>
 
       <div class="mc3Fixture" ${h.fixture_id?`role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="window.openPLPMatchHub?.('${mc3Esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`: ''}>
-        <div class="mc3Team">${mc3Esc(h.home_team||row.home_team)}</div>
+        <div class="mc3Team">${window.plpClubBadgeMarkup?.(h.home_team||row.home_team)||''}${mc3Esc(h.home_team||row.home_team)}</div>
         <div class="mc3ScoreWrap">${centre}</div>
-        <div class="mc3Team away">${mc3Esc(h.away_team||row.away_team)}</div>
+        <div class="mc3Team away">${window.plpClubBadgeMarkup?.(h.away_team||row.away_team)||''}${mc3Esc(h.away_team||row.away_team)}</div>
       </div>
 
       ${h.fixture_id?`<button class="mc3HubLink" type="button" onclick="window.openPLPMatchHub?.('${mc3Esc(h.fixture_id)}')">📊 Open Match Hub · insights, media &amp; club stats ›</button>`:''}
@@ -1163,6 +1164,7 @@ function mc3Schedule(){
 }
 
 mc3Css();
+window.getPLPMatchdaySnapshot=()=>mc3Data&&({rows:mc3Data.rows||[],fetched_at:mc3Data.fetched_at});
 window.getPLPMatchHubData=async(force=false)=>{const d=await mc3Fetch(force,false);return d?{rows:d.rows||[],standings:d.standings||[]}:null;};
 window.openPLPMatchCentre=mc3Open;
 window.openPLPLiveCentre=mc3Open;

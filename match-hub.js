@@ -183,7 +183,7 @@ function render(force=false){
  const r=match();if(!ov||!r)return;
  const signature=JSON.stringify([fixtureId,r.phase,r.home_score,r.away_score,r.minutes,r.appFixture?.predictions,fixtureRows.map(x=>[rowId(x),x.phase,x.home_score,x.away_score]),standings,history.length]);
  if(!force&&signature===lastSignature)return;lastSignature=signature;
- ov.querySelector('.mhHeaderScore').innerHTML='<b>'+esc(r.home_team)+'</b><div><span class="mhPhase">'+esc(phase(r))+(r.phase==='live'&&r.minutes?' · '+esc(r.minutes)+'′':'')+'</span><div class="mhScore">'+(hasScore(r)?esc(r.home_score+'–'+r.away_score):'v')+'</div></div><b>'+esc(r.away_team)+'</b>';
+ ov.querySelector('.mhHeaderScore').innerHTML='<b>'+(window.plpClubBadgeMarkup?.(r.home_team)||'')+esc(r.home_team)+'</b><div><span class="mhPhase">'+esc(phase(r))+(r.phase==='live'&&r.minutes?' · '+esc(r.minutes)+'′':'')+'</span><div class="mhScore">'+(hasScore(r)?esc(r.home_score+'–'+r.away_score):'v')+'</div></div><b>'+(window.plpClubBadgeMarkup?.(r.away_team)||'')+esc(r.away_team)+'</b>';
  ov.querySelector('.mhDate').textContent='MW'+(r.matchweek||'—')+' · '+fmt(r.kickoff_at);
  ov.querySelector('.mhSwitches').innerHTML=switcher(r);
  ov.querySelector('.mhTabs').innerHTML=tabs.map(t=>'<button class="mhTab '+(t===activeTab?'active':'')+'" data-mh-tab="'+esc(t)+'" aria-pressed="'+(t===activeTab)+'">'+esc(t)+'</button>').join('');
