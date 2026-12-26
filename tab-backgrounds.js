@@ -89,6 +89,7 @@ function addStyles(){
   document.head.appendChild(s);
 }
 
+document.documentElement.style.setProperty('--plp2-stadium',`url("${LIVE_OVERLAY_IMAGE}")`);
 function ensureLayers(){
   let photo=document.getElementById('plp-tab-photo-layer');
   if(!photo){
@@ -153,7 +154,7 @@ function applyOverlayPhotos(){
   if(live && live.dataset.plpPhotoApplied!=='1'){
     live.style.setProperty(
       'background-image',
-      `linear-gradient(rgba(246,246,251,.40),rgba(246,246,251,.62)),url("${LIVE_OVERLAY_IMAGE}")`,
+      'none',
       'important'
     );
     live.dataset.plpPhotoApplied='1';
@@ -163,7 +164,7 @@ function applyOverlayPhotos(){
   if(results && results.dataset.plpPhotoApplied!=='1'){
     results.style.setProperty(
       'background-image',
-      `linear-gradient(rgba(246,246,251,.42),rgba(246,246,251,.64)),url("${RESULTS_OVERLAY_IMAGE}")`,
+      'none',
       'important'
     );
     results.dataset.plpPhotoApplied='1';

@@ -332,6 +332,7 @@ function hfHeroHtml(d){
         ${pos>1?`<span class="hfGap">${gapAbove} ${hfPlural(gapAbove,'pt')} to ${hfEsc(me.above_team||'next place')}</span>`:''}
       </div>
 
+      <div class="plp2FormSlot" aria-label="Recent prediction form"></div>
       <div class="hfHeroActions">
         ${fav?'':`<button type="button" class="hfHeroBtn" data-hf-go="more">Choose club</button>`}
         <button type="button" class="hfHeroBtn ${fav?'':'ghost'}" data-hf-go="table">League table</button>

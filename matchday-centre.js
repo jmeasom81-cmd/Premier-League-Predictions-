@@ -598,7 +598,7 @@ function mc3Game(row){
 
       <div class="mc3Fixture" ${h.fixture_id?`role="button" tabindex="0" aria-label="Open match hub" style="cursor:pointer" onclick="window.openPLPMatchHub?.('${mc3Esc(h.fixture_id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`: ''}>
         <div class="mc3Team">${window.plpClubBadgeMarkup?.(h.home_team||row.home_team)||''}${mc3Esc(h.home_team||row.home_team)}</div>
-        <div class="mc3ScoreWrap">${centre}</div>
+        <div class="mc3ScoreWrap" data-plp2-id="${mc3Esc(mc3RowKey(row))}" data-plp2-value="${mc3Esc(row.home_score+':'+row.away_score)}">${centre}</div>
         <div class="mc3Team away">${window.plpClubBadgeMarkup?.(h.away_team||row.away_team)||''}${mc3Esc(h.away_team||row.away_team)}</div>
       </div>
 

@@ -204,15 +204,16 @@ function renderHome(d){
  const rows=rivals.map(x=>'<div class="phRivalRow '+(String(x.entrant_id)===d.uid?'me':'')+'"><span>'+(d.standings.indexOf(x)+1)+'. '+esc(x.manager_name||x.team_name)+'</span><b>'+num(x.total_points)+' pts</b></div>').join('');
  const shelf=awards.slice().sort((a,b)=>b.matchweek-a.matchweek).slice(0,3).map(a=>'<div class="phMini '+awardType(a.category)[3]+'"><span class="phSymbol">'+trophyArtwork(a.category)+'</span><b>'+esc(awardName(a.category))+'</b>MW'+a.matchweek+'</div>').join('');
  const el=document.createElement('section');el.id='ph-personal-home';
+ const wasExpanded=el.querySelector('.plp2HonoursFold')?.open||false;
  el.innerHTML='<div class="phHero phUnderHero phCompactHonours"><div class="phEyebrow">🏆 SEASON 2026/27 · YOUR HONOURS</div>'+
  '<h2>Your trophy collection</h2>'+
  '<div class="phHonoursLine"><span><b>'+count+'</b> performance trophies</span><span>👑 <b>'+crowns+'</b> leader crowns</span><span>⚽ <b>'+stats.points+'</b> MW'+week+' pts</span></div>'+
  (nextRound?'<p class="phInfo">Next: <b>MW'+nextRound+'</b> · <b>'+missing.length+'/'+roundFixtures.length+'</b> picks to make · first lock '+esc(date)+'</p>':'<p class="phInfo">All upcoming picks accounted for.</p>')+
  '<div class="phActions"><button class="phBtn" data-ph-open="cabinet">🏆 View my cabinet</button><button class="phBtn alt" data-ph-open="story">My weekly story</button></div></div>'+
- '<div class="phHomeCard"><h3>⚔️ Your nearest rivals</h3>'+rows+'</div>'+
+ '<details class="plp2HonoursFold" '+(wasExpanded?'open':'')+'><summary>Rivals &amp; recent trophies</summary><div class="phHomeCard"><h3>⚔️ Your nearest rivals</h3>'+rows+'</div>'+
  '<div class="phHomeCard"><h3>🏆 Your latest trophies</h3><div class="phShelf">'+(shelf||'No trophies yet — every week is a new chance!')+'</div>'+
  '<div class="phActions" style="margin-top:11px"><button type="button" class="phBtn" style="background:#432a7b;color:#fff" data-ph-open="league">🏟️ League cabinets</button>'+
- '<button type="button" class="phBtn" style="background:#eee6fc;color:#3e2174" data-ph-open="hall">👑 Hall of Fame</button></div></div>';
+ '<button type="button" class="phBtn" style="background:#eee6fc;color:#3e2174" data-ph-open="hall">👑 Hall of Fame</button></div></div></details>';
  // Attach direct event handlers BEFORE moving the section into the existing Home
  // layout. A button's own handler avoids parent shortcuts stealing its click.
  el.querySelectorAll('[data-ph-open]').forEach(btn=>{
