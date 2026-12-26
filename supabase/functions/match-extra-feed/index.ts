@@ -9,12 +9,62 @@ const aliases=(s:string)=>{
 const includesTeam=(text:any,team:string)=>aliases(team).some(x=>(" "+norm(text)+" ").includes(" "+x+" "));
 const both=(text:any,f:any)=>includesTeam(text,f.home_team)&&includesTeam(text,f.away_team);
 const teamMatches=(t:any,name:string)=>[t?.displayName,t?.shortDisplayName,t?.name,t?.location].some(v=>aliases(name).includes(norm(v)));
-const json=async(url:string)=>{const res=await fetch(url,{signal:AbortSignal.timeout(7000),headers:{Accept:"application/json"}});if(!res.ok)throw Error("Provider unavailable");return await res.json()};
-const dateUK=(date:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(date));
-const statsLabels:Record<string,string>={possessionpct:"Possession",possession:"Possession",totalshots:"Shots",shots:"Shots",shotsontarget:"Shots on target",shotsonGoal:"Shots on target",shotsongoal:"Shots on target",corners:"Corners",cornerkicks:"Corners",fouls:"Fouls",yellowcards:"Yellow cards",redcards:"Red cards",offsides:"Offsides",saves:"Saves",expectedgoals:"Expected goals (xG)",xg:"Expected goals (xG)"};
+const json=async(url:string)=>{const res=await fetch(url,{signal:AbortSignal.timeout(7000),headers:{Accept:"application/json","User-Agent":"Premier-League-Predictions/1.0"}});if(!res.ok)throw Error("Provider unavailable");return await res.json()};
+const dateUK=(date:string)=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(date));return ["year","month","day"].map(k=>p.find(v=>v.type===k)?.value).join("-")};
+const statsLabels:Record<string,string>={possessionpct:"Possession",possession:"Possession",totalshots:"Shots",shots:"Shots",shotsontarget:"Shots on target",shotsonGoal:"Shots on target",shotsongoal:"Shots on target",corners:"Corners",cornerkicks:"Corners",woncorners:"Corners",fouls:"Fouls",foulscommitted:"Fouls",totalpasses:"Passes",accuratepasses:"Completed passes",passpct:"Pass accuracy",blockedshots:"Blocked shots",totaltackles:"Tackles",interceptions:"Interceptions",yellowcards:"Yellow cards",redcards:"Red cards",offsides:"Offsides",saves:"Saves",expectedgoals:"Expected goals (xG)",xg:"Expected goals (xG)"};
 const statKey=(s:any)=>norm(s).replace(/ /g,"");
+const arr=(v:any)=>Array.isArray(v)?v:[];
+function details(raw:any,h:any,a:any,c:any){
+ const side=(id:any)=>String(id)===String(h.team?.id)?"home":String(id)===String(a.team?.id)?"away":null;
+ const evs=arr(raw.keyEvents).length?arr(raw.keyEvents):arr(raw.header?.competitions?.[0]?.details).length?arr(raw.header.competitions[0].details):arr(c.details);
+ const seen=new Set<string>();
+ const timeline=evs.map((v:any)=>{
+  const type=String(v.type?.text||v.type?.name||"");
+  if(!/goal|yellow|red card|substitution|penalty|var/i.test(type))return null;
+  const names=arr(v.participants).map((x:any)=>x.athlete?.displayName||x.athlete?.fullName).filter(Boolean);
+  if(!names.length)for(const x of arr(v.athletesInvolved)){const n=x.displayName||x.fullName||x.athlete?.displayName;if(n)names.push(n)}
+  const clock=String(v.clock?.displayValue||"");const minute=Number(clock.match(/\d+/)?.[0]||0),added=Number(clock.match(/\+\s*(\d+)/)?.[1]||0);
+  const team=side(v.team?.id||v.teamId);const key=String(v.id||[type,clock,team,names.join("|")].join(":"));
+  if(seen.has(key))return null;seen.add(key);
+  return {type,clock,minute,added,side:team,players:names.slice(0,4)};
+ }).filter(Boolean).sort((x:any,y:any)=>y.minute-x.minute||y.added-x.added).slice(0,50);
+ const lineups=arr(raw.rosters).map((t:any)=>{
+  const team=side(t.team?.id),roster=arr(t.roster);
+  const players=roster.map((p:any)=>({name:p.athlete?.displayName||p.athlete?.fullName,number:p.jersey||p.athlete?.jersey||"",position:p.position?.abbreviation||"",starter:p.starter===true})).filter((p:any)=>p.name);
+  return {side:team,formation:typeof t.formation==="string"?t.formation:"",starters:players.filter((p:any)=>p.starter).slice(0,11),bench:players.filter((p:any)=>!p.starter).slice(0,20)};
+ }).filter((t:any)=>t.side&&t.starters.length);
+ return {timeline,lineups,venue:raw.gameInfo?.venue?.fullName||c.venue?.fullName||null};
+}
+async function fplDetails(f:any){
+ if(f.external_provider!=="fpl"||!/^\d+$/.test(String(f.external_fixture_id)))return null;
+ const base="https://fantasy.premierleague.com/api/";
+ const games=await json(base+"fixtures/");
+ const game=arr(games).find((g:any)=>String(g.id)===String(f.external_fixture_id)&&Math.abs(Date.parse(g.kickoff_time)-Date.parse(f.kickoff_at))<2*3600000);
+ if(!game||!game.started)return null;
+ const labels:Record<string,string>={goals_scored:"Goals scored",assists:"Assists",own_goals:"Own goals",penalties_saved:"Penalties saved",penalties_missed:"Penalties missed",yellow_cards:"Yellow cards",red_cards:"Red cards",saves:"Saves"};
+ const supplied=arr(game.stats).filter((v:any)=>labels[v.identifier]&&Array.isArray(v.h)&&Array.isArray(v.a));
+ const rows=supplied.map((v:any)=>({label:labels[v.identifier],home:String(v.h.reduce((sum:number,x:any)=>sum+(Number(x.value)||0),0)),away:String(v.a.reduce((sum:number,x:any)=>sum+(Number(x.value)||0),0))}));
+ let players:any[]=[];try{const boot=await json(base+"bootstrap-static/");players=arr(boot.elements)}catch{}
+ const name=(id:any)=>{const p=players.find(x=>String(x.id)===String(id));return p?[p.first_name,p.second_name].filter(Boolean).join(" ")||p.web_name:null};
+ const contributions=supplied.filter((v:any)=>v.identifier!=="saves").flatMap((v:any)=>[["home",v.h],["away",v.a]].flatMap(([side,items]:any)=>items.map((x:any)=>({side,type:labels[v.identifier],name:name(x.element),count:Number(x.value)})).filter((x:any)=>x.name&&x.count>0)));
+ return {rows,contributions,source:"Fantasy Premier League",updated_at:new Date().toISOString()};
+}
+async function combinedStats(f:any){
+ let espn:any;
+ try{espn=await stats(f)}catch{espn={status:"unavailable",source:"ESPN",reason:"ESPN request unavailable"}}
+ if(Date.now()<Date.parse(f.kickoff_at))return espn;
+ // FPL provides selected player events, not possession, shots or a timed match narrative.
+ if(espn.status!=="available"||!espn.timeline?.length){
+  try{const fallback=await fplDetails(f);if(fallback){
+   if(espn.status!=="available"&&fallback.rows.length){espn={...espn,status:"available",source:fallback.source,rows:fallback.rows,updated_at:fallback.updated_at}}
+   if(fallback.contributions.length){espn.contributions=fallback.contributions;espn.contribution_source=fallback.source}
+  }}catch{}
+ }
+ return espn;
+}
+
 async function stats(f:any){
- const date=dateUK(f.kickoff_at).replace(/-/g,"");
+ const date=dateUK(f.kickoff_at).replace(/[^0-9]/g,"");
  const root="https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/";
  const board=await json(root+"scoreboard?dates="+date);
  const matching=(board.events||[]).filter((e:any)=>{const c=e.competitions?.[0];const h=c?.competitors?.find((x:any)=>x.homeAway==="home"),a=c?.competitors?.find((x:any)=>x.homeAway==="away");return teamMatches(h?.team,f.home_team)&&teamMatches(a?.team,f.away_team)&&Math.abs(Date.parse(e.date)-Date.parse(f.kickoff_at))<3*3600000});
@@ -24,8 +74,8 @@ async function stats(f:any){
  const teamRows=Array.isArray(raw.boxscore?.teams)?raw.boxscore.teams:Array.isArray(raw.teamStats)?raw.teamStats:[];
  const find=(team:any)=>teamRows.find((t:any)=>String(t.team?.id||t.teamId)===String(team.team?.id))||team;
  const parse=(t:any)=>{const result:Record<string,string>={};for(const s of t?.statistics||t?.stats||[]){const k=statKey(s.name||s.label||s.displayName||s.abbreviation),label=statsLabels[k];const v=s.displayValue??s.value;if(label&&v!==undefined&&v!==null&&v!=="")result[label]=String(v)}return result};
- const home=parse(find(h)),away=parse(find(a)),rows=Object.keys(home).filter(k=>away[k]!=null).map(k=>({label:k,home:home[k],away:away[k]}));
- return {status:rows.length?"available":"unavailable",source:"ESPN",rows,reason:rows.length?null:"ESPN has not supplied match statistics.",updated_at:new Date().toISOString()};
+ const home=parse(find(h)),away=parse(find(a));const started=["in","post"].includes(event.status?.type?.state||c.status?.type?.state);const rows=started?Object.keys(home).filter(k=>away[k]!=null).map(k=>({label:k,home:home[k],away:away[k]})):[];
+ return {status:rows.length?"available":started?"unavailable":"upcoming",source:"ESPN",rows,...details(raw,h,a,c),reason:rows.length?null:"ESPN has not supplied match statistics.",updated_at:new Date().toISOString()};
 }
 async function talkSport(f:any){
  const url="https://talksport.com/football/4536814/premier-league-radio-commentary-how-listen-talksport/";
@@ -83,12 +133,12 @@ Deno.serve(async(req)=>{
   const jwt=req.headers.get("Authorization")?.replace(/^Bearer /i,"");if(!jwt)return reply({error:"Sign in required"},401);
   const {data:{user},error:authError}=await admin.auth.getUser(jwt);if(authError||!user)return reply({error:"Sign in required"},401);
   const body=await req.json(),id=String(body.fixture_id||"");if(!/^[0-9a-f-]{36}$/i.test(id))return reply({error:"Invalid fixture"},400);
-  const {data:f}=await admin.from("fixtures").select("id,league_id,home_team,away_team,kickoff_at,status").eq("id",id).maybeSingle();
+  const {data:f}=await admin.from("fixtures").select("id,league_id,home_team,away_team,kickoff_at,status,external_provider,external_fixture_id").eq("id",id).maybeSingle();
   if(!f)return reply({error:"Fixture unavailable"},404);
   const {data:member}=await admin.from("league_members").select("user_id").eq("league_id",f.league_id).eq("user_id",user.id).eq("status","active").maybeSingle();
   if(!member)return reply({error:"Not a league member"},403);
   const now=Date.now(),delta=now-Date.parse(f.kickoff_at),stamp=dateUK(f.kickoff_at);
-  const base="match-extra:v2:"+f.id+":"+stamp+":";
+  const base="match-extra:v3:"+f.id+":"+stamp+":";
   const cached=async(section:string,ttl:number,run:()=>Promise<any>)=>{
    const k=base+section;const {data:old}=await admin.from("live_score_cache").select("payload,expires_at").eq("cache_key",k).maybeSingle();
    if(old&&Date.parse(old.expires_at)>now)return old.payload;
@@ -109,7 +159,7 @@ Deno.serve(async(req)=>{
    return value;
   };
   const wantsMedia=body.section==="media",wantsStats=body.section==="stats";
-  const [s,r,y]=await Promise.all([wantsMedia?null:delta< -10*60000?{status:"upcoming",source:"ESPN"}:cached("stats",delta>180*60000?86400000:75000,()=>stats(f)),wantsStats?null:delta< -7*86400000||delta>180*60000?{status:"outside_window",listings:[]}:cached("radio",3600000,()=>radio(f)),wantsStats?null:getWatch()]);
+  const [s,r,y]=await Promise.all([wantsMedia?null:delta< -90*60000?{status:"upcoming",source:"ESPN"}:cached("stats",delta>180*60000?3600000:75000,()=>combinedStats(f)),wantsStats?null:delta< -7*86400000||delta>180*60000?{status:"outside_window",listings:[]}:cached("radio",3600000,()=>radio(f)),wantsStats?null:getWatch()]);
   return reply({fixture_id:id,stats:s,radio:r,youtube:y});
  }catch{return reply({error:"Match extras temporarily unavailable"},503)}
 });
