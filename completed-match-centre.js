@@ -3,7 +3,7 @@
 // while preserving the global live Match Centre when called without a fixture id.
 
 import { plpSupabase as cmcSb } from './plp-client.js?v=1';
-import { renderPredictionOutcomes, renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
+import { renderPredictionOutcomes, renderJokerBadge, hasValidPrediction, renderMissingPredictions } from './prediction-outcomes.js?v=20261229missing';
 
 
 
@@ -177,7 +177,7 @@ const cmcReaction=(p,f)=>p&&(p.user_id||p.entrant_id||p.ai_team_id)&&f?'<div cla
 function cmcRender(row){
   const rh=row.result_home_score, ra=row.result_away_score;
   const people=(row.predictions||[])
-    .filter(p=>p.home_score!=null && p.away_score!=null)
+    .filter(hasValidPrediction)
     .map(p=>({...p,calcPoints:p.points!=null?Number(p.points):cmcPoints(p,rh,ra)}))
     .sort((a,b)=>(b.calcPoints??-1)-(a.calcPoints??-1) ||
       String(a.team_name||a.display_name||'').localeCompare(String(b.team_name||b.display_name||'')));
@@ -228,6 +228,7 @@ function cmcRender(row){
             ${cmcReaction(p,row.fixture_id)}
           </div>
         `)}
+        ${rh!=null&&ra!=null?renderMissingPredictions(row.predictions):''}
       </div>
     </div>
   `;

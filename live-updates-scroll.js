@@ -1,5 +1,5 @@
 import { plpSupabase as uxSb } from './plp-client.js?v=1';
-import { renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
+import { renderJokerBadge, renderMissingPredictions } from './prediction-outcomes.js?v=20261229missing';
 
 
 
@@ -1013,6 +1013,7 @@ function liveGameMarkup(row,userId){
             ${currentPointsPill(p.livePoints)}
           </div>
         `).join('') : `<div class="lcPerson"><div class="lcPersonName">No submitted predictions</div></div>`}
+        ${renderMissingPredictions(h.predictions)}
       </div>
     </details>` : `
       <div class="lcFooter" style="margin-top:10px">
@@ -1085,7 +1086,7 @@ async function renderLiveOverlay(force=false){
 async function openLiveCentre(){
   try{
     if(typeof window.openPLPMatchCentre!=='function'){
-      await import('./matchday-centre.js?v=14&boot=20261221a');
+      await import('./matchday-centre.js?v=20261229missing');
     }
     await import('./owner-live-score-control.js?v=1&boot=20261205b');
     // Final-result control is optional; its failure must not prevent live edits.

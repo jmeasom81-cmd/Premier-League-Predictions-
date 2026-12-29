@@ -1,9 +1,9 @@
 import { plpSupabase as sb } from './plp-client.js?v=1';
-import { renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
+import { renderJokerBadge, hasValidPrediction, renderMissingPredictions } from './prediction-outcomes.js?v=20261229missing';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const idOf=p=>String(p?.user_id||p?.entrant_id||p?.ai_team_id||'');
-const hasPick=p=>p?.home_score!=null&&p?.away_score!=null;
+const hasPick=hasValidPrediction;
 const hasScore=r=>r?.home_score!=null&&r?.away_score!=null;
 const points=(p,h,a)=>!hasPick(p)||h==null||a==null?null:(+p.home_score===+h&&+p.away_score===+a?3:Math.sign(+p.home_score-p.away_score)===Math.sign(+h-a)?1:0)*(p.christmas_joker===true?2:1);
 const fmt=v=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(v))}catch{return 'Time unavailable'}};
@@ -89,10 +89,11 @@ function switcher(r){
  return all.map(x=>'<button class="mhSwitch '+(rowId(x)===fixtureId?'active':'')+'" data-mh-fixture="'+esc(rowId(x))+'">'+esc(x.home_team)+' v '+esc(x.away_team)+'<small>'+esc(phase(x))+(hasScore(x)?' · '+esc(x.home_score+'–'+x.away_score):'')+'</small></button>').join('');
 }
 function predictionList(r){
- const ps=picks(r);if(!ps.length)return empty(r.phase==='upcoming'?'Other contestants’ scores are hidden until the fixture locks.':'No sealed predictions available yet.');
+ const missing=['live','syncing','confirming','final'].includes(r.phase)?renderMissingPredictions(r.appFixture?.predictions):'';
+ const ps=picks(r);if(!ps.length)return empty(r.phase==='upcoming'?'Other contestants’ scores are hidden until the fixture locks.':'No sealed predictions available yet.')+missing;
  const sorted=ps.map(p=>({...p,now:r.phase==='final'&&p.points!=null?+p.points:points(p,r.home_score,r.away_score)})).sort((a,b)=>(b.now??-1)-(a.now??-1)||String(a.team_name).localeCompare(String(b.team_name)));
  const groups=[['Home win',p=>+p.home_score>+p.away_score],['Draw',p=>+p.home_score===+p.away_score],['Away win',p=>+p.home_score<+p.away_score]];
- return groups.map(([name,test])=>{const list=sorted.filter(test);return list.length?'<h3>'+name+' · '+list.length+'</h3>'+list.map(p=>'<div class="mhRow"><span><b>'+esc(p.team_name||p.display_name||'Player')+'</b><br><small>'+esc(p.display_name||p.manager_name||'')+'</small></span><span class="mhScorePick">'+esc(p.home_score+'–'+p.away_score)+renderJokerBadge(p)+'</span><strong class="'+(p.now>0?'mhUp':'')+'">'+(p.now==null?'Locked':esc(p.now+' pts'))+'</strong></div>').join(''):''}).join('');
+ return groups.map(([name,test])=>{const list=sorted.filter(test);return list.length?'<h3>'+name+' · '+list.length+'</h3>'+list.map(p=>'<div class="mhRow"><span><b>'+esc(p.team_name||p.display_name||'Player')+'</b><br><small>'+esc(p.display_name||p.manager_name||'')+'</small></span><span class="mhScorePick">'+esc(p.home_score+'–'+p.away_score)+renderJokerBadge(p)+'</span><strong class="'+(p.now>0?'mhUp':'')+'">'+(p.now==null?'Locked':esc(p.now+' pts'))+'</strong></div>').join(''):''}).join('')+missing;
 }
 function breakdown(r){
  const ps=picks(r);if(!ps.length)return empty('League predictions become visible when the match locks.');

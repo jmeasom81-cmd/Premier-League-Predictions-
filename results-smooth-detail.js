@@ -2,7 +2,7 @@
 // Replaces Results -> Match Centre full-screen jump with an inline finished-match drawer.
 
 import { plpSupabase as rsiSb } from './plp-client.js?v=1';
-import { renderPredictionOutcomes } from './prediction-outcomes.js';
+import { renderPredictionOutcomes, hasValidPrediction, renderMissingPredictions } from './prediction-outcomes.js?v=20261229missing';
 
 
 
@@ -127,7 +127,7 @@ function rsiPts(p){
 
 function rsiMarkup(d){
   const picks=(d?.predictions||[])
-    .filter(p=>p.home_score!=null&&p.away_score!=null);
+    .filter(hasValidPrediction);
 
   return `
     <div class="rsiHead">
@@ -145,6 +145,7 @@ function rsiMarkup(d){
           ${rsiPts(p)}
         </div>
       `)}
+      ${renderMissingPredictions(d?.predictions)}
     </div>
     <div class="rsiFoot">Final points for this match</div>
   `;

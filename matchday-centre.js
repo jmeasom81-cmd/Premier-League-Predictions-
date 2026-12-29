@@ -3,7 +3,7 @@
 // V3.2 uses a lightweight active-match RPC and parallel enhancement calls.
 
 import { plpSupabase as mc3Sb } from './plp-client.js?v=1';
-import { renderPredictionOutcomes, renderJokerBadge } from './prediction-outcomes.js?v=20261226badge';
+import { renderPredictionOutcomes, renderJokerBadge, hasValidPrediction, renderMissingPredictions } from './prediction-outcomes.js?v=20261229missing';
 
 
 
@@ -442,7 +442,7 @@ async function mc3Fetch(force=false,providerForce=false){
 }
 
 function mc3Preds(row){
-  return (row.appFixture?.predictions||[]).filter(p=>p.home_score!=null&&p.away_score!=null);
+  return (row.appFixture?.predictions||[]).filter(hasValidPrediction);
 }
 function mc3HasScore(row){
   return row.home_score!=null&&row.away_score!=null;
@@ -513,7 +513,7 @@ function mc3MeaningfulSignature(d){
     r.manual_updated_at||'',
     r.appFixture?.result_home_score??'',
     r.appFixture?.result_away_score??'',
-    (r.appFixture?.predictions||[]).map(p=>`${p.user_id||p.entrant_id||p.ai_team_id}:${p.home_score}:${p.away_score}:${p.christmas_joker===true}`).join(',')
+    (r.appFixture?.predictions||[]).map(p=>`${p.user_id||p.entrant_id||p.ai_team_id}:${p.home_score}:${p.away_score}:${p.christmas_joker===true}:${p.display_name||''}:${p.team_name||''}:${p.has_prediction}`).join(',')
   ].join(':')).join('|');
 
   const table=(d?.standings||[]).map(x=>[
@@ -644,6 +644,7 @@ function mc3Game(row){
               ${mc3PredictionReaction(p.user_id||p.entrant_id||p.ai_team_id,h.fixture_id)}
             </div>`)
             :'<div class="mc3Person"><div class="mc3PersonName">No predictions recorded</div></div>'}
+          ${['live','syncing','confirming','final'].includes(row.phase)?renderMissingPredictions(h.predictions):''}
         </div>
       </details>
       ${row.appFixture&&['live','syncing','confirming','final'].includes(row.phase)?'<div data-social-kind="fixture" data-social-key="'+mc3Esc(row.appFixture.fixture_id)+'"></div>':''}

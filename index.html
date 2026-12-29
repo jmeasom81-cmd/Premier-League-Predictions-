@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#241153">
 <!-- Update the release label and versioned URLs of modified modules on each release. -->
-<meta name="plp-release" content="2026.12.27-joker-results">
+<meta name="plp-release" content="2026.12.29-missing-picks">
 <meta name="description" content="Private Premier League score predictions league for friends.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Premier League Predictions</title>
@@ -27,6 +27,13 @@
 .plpOutcomeGroup .mc3Person,.plpOutcomeGroup .cmcPerson,.plpOutcomeGroup .rsiRow{background:var(--outcome-bg)}
 .plpOutcomeGroup .mc3Pick,.plpOutcomeGroup .cmcPick,.plpOutcomeGroup .rsiPick{color:var(--outcome-ink)}
 .plpOutcomeGroup .rsiRow.me{box-shadow:inset 3px 0 var(--outcome-accent);background:var(--outcome-header)}
+.plpMissingGroup{margin:8px 0 0;border:1px solid #f3a5af;border-left:3px solid #c62d42;border-radius:10px;background:#fff1f2;color:#991b32;overflow:hidden}
+.plpMissingHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 9px;background:#fbd9de;font-size:13px;font-weight:900;line-height:1.25}
+.plpMissingHeading span:last-child{flex-shrink:0}
+.plpMissingRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-top:1px solid #f5c6cd;font-size:12px;line-height:1.3}
+.plpMissingName{min-width:0;overflow-wrap:anywhere}
+.plpMissingName small{display:block;font-size:10px;margin-top:2px;color:#8e3b46}
+.plpMissingRow strong{white-space:nowrap;flex-shrink:0;background:#fbd9de;padding:5px 8px;border-radius:999px;font-size:11px}
 </style>
 <style>
 #christmas-joker-header{margin-top:14px;padding:12px 13px;border:1px solid #e8bd69;background:linear-gradient(120deg,#064b3b,#0a6b50);border-radius:16px;color:white}
@@ -225,7 +232,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.
 let enhancementsStarted=false;
 async function startEnhancements(){
  if(enhancementsStarted)return;enhancementsStarted=true;
- for(const path of ["./owner-live-score-control.js?v=1&boot=20261205b","./matchday-centre.js?v=plp2-1","./owner-end-match.js?v=1&boot=20261205b","./visitor-access.js?boot=20261202b","./home-focus.js?v=plp2-1","./owner-player-preview.js?v=2&boot=20261202b","./league-feed-v3.js?v=streamlined2","./personal-prediction-countdown-v2.js?boot=20261202b","./personal-prediction-insights.js?v=pickguide4","./club-background.js?v=matchdaypolish1","./tab-backgrounds.js?v=plp2-1","./outstanding-predictions-admin.js?v=3&boot=20261220b","./late-entry-rescue.js?v=2&boot=20261220b","./direct-messages.js?v=3&boot=20261220b","./football-background-refresh.js","./live-updates-scroll.js?v=matchdaypolish1","./results-hub.js?v=matchdaypolish1","./results-smooth-detail.js?v=2&boot=20261202b","./results-collapse.js","./league-journey-stats.js?v=matchdaypolish1","./stats-evidence.js?boot=20261202b","./stats-clarity.js?boot=20261202b","./stats-drama.js?boot=20261202b","./stats-focus.js?v=14&boot=20261220e","./nil-nil-stats.js?v=1&boot=20261202b","./team-player-stats.js?v=4&boot=20261202b","./stats-rich-league.js?boot=20261202b","./league-rankings.js?boot=20261202b","./daily-whatsapp-recap.js?v=9&boot=20261220b","./personal-honours.js?v=plp2-1","./live-score-photos.js?v=2&boot=20261202b","./live-vidiprinter.js?v=4&boot=20261202b","./completed-match-centre.js?v=matchdaypolish1","./owner-message-generator-v2.js?v=10&boot=20261220b","./ui-cleanup.js?v=4","./social-engagement.js?v=3&boot=20261221a","./match-hub.js?v=plp2-1","./streamlined.js?v=plp2-2","./matchday-polish.js?v=plp2-1","./plp-2.js?v=1"]){
+ for(const path of ["./owner-live-score-control.js?v=1&boot=20261205b","./matchday-centre.js?v=20261229missing","./owner-end-match.js?v=1&boot=20261205b","./visitor-access.js?boot=20261202b","./home-focus.js?v=plp2-1","./owner-player-preview.js?v=2&boot=20261202b","./league-feed-v3.js?v=streamlined2","./personal-prediction-countdown-v2.js?boot=20261202b","./personal-prediction-insights.js?v=pickguide4","./club-background.js?v=matchdaypolish1","./tab-backgrounds.js?v=plp2-1","./outstanding-predictions-admin.js?v=3&boot=20261220b","./late-entry-rescue.js?v=2&boot=20261220b","./direct-messages.js?v=3&boot=20261220b","./football-background-refresh.js","./live-updates-scroll.js?v=20261229missing","./results-hub.js?v=matchdaypolish1","./results-smooth-detail.js?v=20261229missing","./results-collapse.js","./league-journey-stats.js?v=matchdaypolish1","./stats-evidence.js?boot=20261202b","./stats-clarity.js?boot=20261202b","./stats-drama.js?boot=20261202b","./stats-focus.js?v=14&boot=20261220e","./nil-nil-stats.js?v=1&boot=20261202b","./team-player-stats.js?v=4&boot=20261202b","./stats-rich-league.js?boot=20261202b","./league-rankings.js?boot=20261202b","./daily-whatsapp-recap.js?v=9&boot=20261220b","./personal-honours.js?v=plp2-1","./live-score-photos.js?v=2&boot=20261202b","./live-vidiprinter.js?v=4&boot=20261202b","./completed-match-centre.js?v=20261229missing","./owner-message-generator-v2.js?v=10&boot=20261220b","./ui-cleanup.js?v=4","./social-engagement.js?v=3&boot=20261221a","./match-hub.js?v=20261229missing","./streamlined.js?v=plp2-2","./matchday-polish.js?v=plp2-1","./plp-2.js?v=1"]){
   try{await import(path)}catch(e){console.warn('Optional league module:',path,e)}
  }
 }
